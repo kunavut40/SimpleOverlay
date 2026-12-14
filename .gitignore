@@ -9,6 +9,9 @@ dist/
 perfhud_settings.json
 perfhud_error.log
 perfhud_diag.txt
+simpleoverlay_settings.json
+simpleoverlay_error.log
+simpleoverlay_diag.txt
 
 # Experimental icon drafts (excluded from beta)
 sprites/

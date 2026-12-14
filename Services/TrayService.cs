@@ -2,7 +2,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using WinForms = System.Windows.Forms;
 
-namespace PerfHud.Services;
+namespace SimpleOverlay.Services;
 
 public enum OverlayCorner
 {
@@ -82,7 +82,7 @@ public sealed class TrayService : IDisposable
         _notifyIcon = new WinForms.NotifyIcon
         {
             Icon = _generatedIcon,
-            Text = "PerfHud — F8 ตั้งค่า · F9 เปิด/ปิด · F10 ลากย้าย",
+            Text = "SimpleOverlay — F8 ตั้งค่า · F9 เปิด/ปิด · F10 ลากย้าย",
             Visible = true,
             ContextMenuStrip = menu
         };

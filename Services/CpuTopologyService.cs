@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
-using PerfHud.Models;
+using SimpleOverlay.Models;
 
-namespace PerfHud.Services;
+namespace SimpleOverlay.Services;
 
 /// <summary>
 /// Detects exact physical cores, logical thread mappings, L3 cache size, and

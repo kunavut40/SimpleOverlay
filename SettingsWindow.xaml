@@ -1,7 +1,7 @@
-<Window x:Class="PerfHud.SettingsWindow"
+<Window x:Class="SimpleOverlay.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="PerfHud — ตั้งค่า Overlay"
+        Title="SimpleOverlay — ตั้งค่า Overlay"
         Width="440"
         SizeToContent="Height"
         ResizeMode="NoResize"
@@ -61,7 +61,7 @@
     <!-- Header -->
     <Grid Margin="0,0,0,12">
       <StackPanel>
-        <TextBlock Text="ตั้งค่า PerfHud Overlay" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
+        <TextBlock Text="ตั้งค่า SimpleOverlay" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
         <TextBlock Text="ปรับแล้วเห็นผลบนหน้าจอทันที · F8 ตั้งค่า · F9 ซ่อน/แสดง · F10 ลากย้าย"
                    FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
       </StackPanel>
@@ -233,7 +233,7 @@
                   Content="เปลี่ยนสีเตือนความร้อนอัตโนมัติ (≥75°C ส้ม · ≥85°C แดง)"
                   Checked="OptionChanged" Unchecked="OptionChanged"/>
         <CheckBox x:Name="ChkAutoStart" Style="{StaticResource DarkCheck}"
-                  Content="เปิด PerfHud อัตโนมัติพร้อม Windows"
+                  Content="เปิด SimpleOverlay อัตโนมัติพร้อม Windows"
                   Checked="ChkAutoStart_Changed" Unchecked="ChkAutoStart_Changed"/>
       </StackPanel>
     </Border>

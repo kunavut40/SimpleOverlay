@@ -1,4 +1,4 @@
-namespace PerfHud.Models;
+namespace SimpleOverlay.Models;
 
 public sealed class PhysicalCoreInfo
 {

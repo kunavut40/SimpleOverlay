@@ -7,11 +7,11 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
-using PerfHud.Models;
-using PerfHud.Services;
+using SimpleOverlay.Models;
+using SimpleOverlay.Services;
 using WinForms = System.Windows.Forms;
 
-namespace PerfHud;
+namespace SimpleOverlay;
 
 public partial class MainWindow : Window
 {

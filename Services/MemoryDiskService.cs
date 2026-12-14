@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Management;
 using System.Runtime.InteropServices;
 
-namespace PerfHud.Services;
+namespace SimpleOverlay.Services;
 
 /// <summary>
 /// Reads System RAM (Win32 GlobalMemoryStatusEx), Disk Read MB/s (PDH),

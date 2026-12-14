@@ -1,4 +1,4 @@
-# SimpleOverlay (Beta)
+# SimpleOverlay
 
 > Lightweight, click-through Windows performance overlay built with **.NET 8 WPF** — zero DLL injection, anti-cheat friendly, with per-core Hybrid CPU telemetry (P-Core / E-Core), live frametime graph, and customizable themes.
 
@@ -6,7 +6,7 @@
 
 ---
 
-## ✨ ฟีเจอร์หลัก (v0.1.0-beta)
+## ✨ ฟีเจอร์หลัก (v1.0.0)
 
 * **FPS & Frametime (Windows ETW):** วัด `FPS`, `Frame Time (ms)`, `Avg ms`, `1% Low`, `0.1% Low`, `Latency`, สถานะ `GPU-bound / CPU-bound` และกราฟ Frametime แบบเรียลไทม์ผ่าน Windows ETW (`Microsoft-Windows-DXGI` / `DxgKrnl`) โดยไม่ยุ่งกับไฟล์เกม
 * **CPU รายคอร์อัตโนมัติ (Hybrid-Ready):**
@@ -33,12 +33,12 @@
 
 ## 📥 วิธีดาวน์โหลดและใช้งาน (สำหรับผู้ใช้ทั่วไป)
 
-1. ไปที่แท็บ **[Releases](../../releases)** แล้วดาวน์โหลดไฟล์ `SimpleOverlay-v0.1.0-beta-win-x64.zip`
+1. ไปที่แท็บ **[Releases](../../releases/latest)** แล้วดาวน์โหลดไฟล์ `SimpleOverlay-v1.0.0-win-x64.zip`
 2. แตกไฟล์ `.zip` ลงในโฟลเดอร์ที่ต้องการ
 3. ต้องมี **[.NET 8.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)** บนเครื่อง Windows 10/11
 4. เปิดใช้งาน:
-   * **แนะนำ (อ่านค่า FPS + CPU Temp/Power ครบ):** ดับเบิลคลิก **`Run-PerfHud-Admin.bat`**
-   * **โหมดปกติ (ไม่ขอสิทธิ์ Admin):** ดับเบิลคลิก **`Run-PerfHud.bat`**
+   * **แนะนำ (อ่านค่า FPS + CPU Temp/Power ครบ):** ดับเบิลคลิก **`Run-SimpleOverlay-Admin.bat`**
+   * **โหมดปกติ (ไม่ขอสิทธิ์ Admin):** ดับเบิลคลิก **`Run-SimpleOverlay.bat`** (หรือ `SimpleOverlay.exe`)
 5. กด **`F8`** เพื่อตั้งค่าธีมสี/ขนาด, **`F9`** เพื่อเปิด/ปิด, **`F10`** เพื่อลากย้ายตำแหน่ง (คลิกขวาที่ไอคอนตรงมุมขวาล่าง System Tray เพื่อปิดโปรแกรม)
 
 ---
@@ -48,12 +48,12 @@
 ต้องติดตั้ง **.NET 8.0 SDK (Windows x64)** แล้วรันคำสั่ง:
 
 ```powershell
-dotnet build PerfHud.csproj -c Release -o Release
+dotnet build SimpleOverlay.csproj -c Release -o Release
 ```
 
 ---
 
 ## 🗺️ Roadmap (กำลังพัฒนาในเวอร์ชันถัดไป)
-- [ ] เปลี่ยนชื่อ Assembly/Executable เต็มรูปแบบเป็น `SimpleOverlay.exe`
+- [x] เปลี่ยนชื่อ Assembly/Executable เต็มรูปแบบเป็น `SimpleOverlay.exe`
 - [ ] ไอคอนพิกเซลเลือกเปลี่ยนได้ (9 ตัวละคร) พร้อมอนิเมชันเฉพาะจังหวะกดใช้งาน + ป้ายมุมขวาบน
 - [ ] ระบบตรวจจับและอัปเดตอัตโนมัติ (Auto-Updater ผ่าน GitHub Releases)

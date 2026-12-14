@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using LibreHardwareMonitor.Hardware;
 
-namespace PerfHud.Services;
+namespace SimpleOverlay.Services;
 
 public sealed class SensorReadings
 {

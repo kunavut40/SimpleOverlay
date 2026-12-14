@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace PerfHud.Services;
+namespace SimpleOverlay.Services;
 
 /// <summary>
 /// Reads per-logical-processor CPU utilization via ntdll!NtQuerySystemInformation

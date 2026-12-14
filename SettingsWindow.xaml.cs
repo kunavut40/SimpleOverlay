@@ -1,8 +1,8 @@
 using System.Windows;
 using System.Windows.Media;
-using PerfHud.Services;
+using SimpleOverlay.Services;
 
-namespace PerfHud;
+namespace SimpleOverlay;
 
 public partial class SettingsWindow : Window
 {

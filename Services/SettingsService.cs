@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace PerfHud.Services;
+namespace SimpleOverlay.Services;
 
 public enum HudTheme
 {
@@ -45,9 +45,9 @@ public sealed class HudSettings
 public static class SettingsService
 {
     private const string RunRegKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
-    private const string AppRegName = "PerfHudOverlay";
+    private const string AppRegName = "SimpleOverlay";
 
-    private static string FilePath => Path.Combine(AppContext.BaseDirectory, "perfhud_settings.json");
+    private static string FilePath => Path.Combine(AppContext.BaseDirectory, "simpleoverlay_settings.json");
 
     public static HudSettings Load()
     {

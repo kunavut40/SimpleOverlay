@@ -1,7 +1,7 @@
 using System.Security.Principal;
-using PerfHud.Models;
+using SimpleOverlay.Models;
 
-namespace PerfHud.Services;
+namespace SimpleOverlay.Services;
 
 /// <summary>
 /// Orchestrates all hardware & ETW telemetry providers on a background loop
@@ -44,7 +44,7 @@ public sealed class TelemetryCoordinator : IDisposable
         _workerThread = new Thread(PollLoop)
         {
             IsBackground = true,
-            Name = "PerfHud-TelemetryLoop"
+            Name = "SimpleOverlay-TelemetryLoop"
         };
         _workerThread.Start();
     }

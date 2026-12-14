@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Session;
 
-namespace PerfHud.Services;
+namespace SimpleOverlay.Services;
 
 public sealed class FpsMetrics
 {
@@ -28,7 +28,7 @@ public sealed class FpsEtwService : IDisposable
 {
     private static readonly Guid DxgiProviderGuid = new("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9");
     private static readonly Guid DxgKrnlProviderGuid = new("802EC45A-1E99-4B83-9920-87C98277BA9D");
-    private const string SessionName = "PerfHud_DXGI_FrameSession";
+    private const string SessionName = "SimpleOverlay_DXGI_FrameSession";
 
     // DXGI PresentStart event IDs: 42 (Present_Start), 55 (PresentMultiplaneOverlay_Start)
     // DXGI PresentStop event IDs:  43 (Present_Stop), 56 (PresentMultiplaneOverlay_Stop)
@@ -98,7 +98,7 @@ public sealed class FpsEtwService : IDisposable
             _etwThread = new Thread(RunEtwLoop)
             {
                 IsBackground = true,
-                Name = "PerfHud-ETW-FPS"
+                Name = "SimpleOverlay-ETW-FPS"
             };
             _etwThread.Start();
         }

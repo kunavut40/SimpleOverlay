@@ -2,10 +2,10 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
-using PerfHud.Models;
-using PerfHud.Services;
+using SimpleOverlay.Models;
+using SimpleOverlay.Services;
 
-namespace PerfHud;
+namespace SimpleOverlay;
 
 public partial class App : System.Windows.Application
 {
@@ -44,8 +44,8 @@ public partial class App : System.Windows.Application
     {
         LogCrash(e.Exception);
         System.Windows.MessageBox.Show(
-            $"เกิดข้อผิดพลาดใน PerfHud:\n{e.Exception.Message}\n\nรายละเอียดถูกบันทึกไว้ที่ perfhud_error.log",
-            "PerfHud Error",
+            $"เกิดข้อผิดพลาดใน SimpleOverlay:\n{e.Exception.Message}\n\nรายละเอียดถูกบันทึกไว้ที่ simpleoverlay_error.log",
+            "SimpleOverlay Error",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
         e.Handled = true;
@@ -63,7 +63,7 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            string logPath = Path.Combine(AppContext.BaseDirectory, "perfhud_error.log");
+            string logPath = Path.Combine(AppContext.BaseDirectory, "simpleoverlay_error.log");
             File.AppendAllText(logPath, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}]\n{ex}\n\n");
         }
         catch { }
@@ -105,7 +105,7 @@ public partial class App : System.Windows.Application
             }
         }
 
-        string outPath = Path.Combine(AppContext.BaseDirectory, "perfhud_diag.txt");
+        string outPath = Path.Combine(AppContext.BaseDirectory, "simpleoverlay_diag.txt");
         File.WriteAllText(outPath, sb.ToString());
         Shutdown(0);
     }

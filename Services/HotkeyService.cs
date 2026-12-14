@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 
-namespace PerfHud.Services;
+namespace SimpleOverlay.Services;
 
 /// <summary>
 /// Global hotkeys:
