@@ -276,7 +276,7 @@ public partial class MainWindow : Window
             return;
 
         const double dtMs = 33.0;
-        const double spriteW = 42.0;
+        double spriteW = ImgRunnerCharacter.Width > 0 ? ImgRunnerCharacter.Width : 62.0;
         double stageW = CharacterStageCanvas.ActualWidth > 40 ? CharacterStageCanvas.ActualWidth : 240;
         double targetX = Math.Max(6, (stageW - spriteW) * 0.5);
         var runFrames = _settings.SelectedCharacter == OverlayCharacter.Greymon ? GreymonRunFrames : PsyduckRunFrames;

@@ -10,7 +10,9 @@
         ResizeMode="NoResize"
         SizeToContent="WidthAndHeight"
         UseLayoutRounding="True"
-        SnapsToDevicePixels="True">
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
 
   <Window.Resources>
     <!-- Dynamic Theme Palette (updated live for Black / Gray / White + Opacity) -->
@@ -364,12 +366,12 @@
 
           <!-- Bottom Running Character Stage (1 character at a time, runs in from the right) -->
           <Canvas x:Name="CharacterStageCanvas"
-                  Height="44"
+                  Height="64"
                   VerticalAlignment="Bottom"
                   ClipToBounds="True"
                   IsHitTestVisible="False">
             <Image x:Name="ImgRunnerCharacter"
-                   Width="42" Height="42"
+                   Width="62" Height="62"
                    Canvas.Left="400" Canvas.Top="1"
                    RenderOptions.BitmapScalingMode="HighQuality"
                    SnapsToDevicePixels="True"/>

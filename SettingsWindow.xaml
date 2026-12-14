@@ -9,7 +9,10 @@
         Background="#11141C"
         Foreground="#F1F5F9"
         Topmost="True"
-        FontFamily="Segoe UI, Tahoma">
+        FontFamily="Segoe UI, Tahoma"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
 
   <Window.Resources>
     <SolidColorBrush x:Key="PanelBg" Color="#181D29"/>
