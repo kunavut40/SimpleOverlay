@@ -1,5 +1,4 @@
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using WinForms = System.Windows.Forms;
 
 namespace SimpleOverlay.Services;
@@ -13,13 +12,12 @@ public enum OverlayCorner
 }
 
 /// <summary>
-/// Manages the Windows System Tray icon & context menu for opening Settings,
-/// switching themes, toggling overlay/drag mode, positioning, scaling, and exiting.
+/// Manages the Windows System Tray icon (Master Ball pixel art) & context menu.
 /// </summary>
 public sealed class TrayService : IDisposable
 {
     private readonly WinForms.NotifyIcon _notifyIcon;
-    private readonly Icon _generatedIcon;
+    private readonly Icon _trayIcon;
     private readonly WinForms.ToolStripMenuItem _moveModeItem;
 
     public event Action? OpenSettingsRequested;
@@ -28,12 +26,13 @@ public sealed class TrayService : IDisposable
     public event Action<HudTheme>? ThemeChanged;
     public event Action<OverlayCorner>? CornerChanged;
     public event Action<double>? ScaleChanged;
+    public event Action? CheckUpdatesRequested;
     public event Action? RestartAsAdminRequested;
     public event Action? ExitRequested;
 
     public TrayService(bool isElevated)
     {
-        _generatedIcon = CreateHudIcon();
+        _trayIcon = LoadMasterBallIcon();
 
         var menu = new WinForms.ContextMenuStrip();
         menu.Items.Add("ตั้งค่า Overlay... (F8)", null, (_, _) => OpenSettingsRequested?.Invoke());
@@ -70,9 +69,11 @@ public sealed class TrayService : IDisposable
         scaleMenu.DropDownItems.Add("ใหญ่ (115%)", null, (_, _) => ScaleChanged?.Invoke(1.15));
         menu.Items.Add(scaleMenu);
 
+        menu.Items.Add(new WinForms.ToolStripSeparator());
+        menu.Items.Add($"ตรวจหาอัปเดต ({UpdateService.GetCurrentVersionString()})", null, (_, _) => CheckUpdatesRequested?.Invoke());
+
         if (!isElevated)
         {
-            menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add("รีสตาร์ทแบบ Admin (เปิด FPS + CPU Temp/W)", null, (_, _) => RestartAsAdminRequested?.Invoke());
         }
 
@@ -81,8 +82,8 @@ public sealed class TrayService : IDisposable
 
         _notifyIcon = new WinForms.NotifyIcon
         {
-            Icon = _generatedIcon,
-            Text = "SimpleOverlay — F8 ตั้งค่า · F9 เปิด/ปิด · F10 ลากย้าย",
+            Icon = _trayIcon,
+            Text = $"SimpleOverlay {UpdateService.GetCurrentVersionString()} — F8 ตั้งค่า · F9 ซ่อน · F10 ลาก",
             Visible = true,
             ContextMenuStrip = menu
         };
@@ -98,44 +99,35 @@ public sealed class TrayService : IDisposable
             : "ปลดล็อก / ลากย้ายตำแหน่ง (F10)";
     }
 
-    private static Icon CreateHudIcon()
+    public void ShowBalloon(string title, string message)
     {
-        using var bmp = new Bitmap(32, 32);
-        using var g = Graphics.FromImage(bmp);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(Color.Transparent);
-
-        using var bgBrush = new SolidBrush(Color.FromArgb(240, 17, 21, 31));
-        using var borderPen = new Pen(Color.FromArgb(255, 56, 189, 248), 2f);
-        g.FillRectangle(bgBrush, 2, 2, 28, 28);
-        g.DrawRectangle(borderPen, 2, 2, 27, 27);
-
-        using var b1 = new SolidBrush(Color.FromArgb(255, 129, 140, 248));
-        using var b2 = new SolidBrush(Color.FromArgb(255, 45, 212, 191));
-        using var b3 = new SolidBrush(Color.FromArgb(255, 251, 146, 60));
-        g.FillRectangle(b1, 6, 15, 5, 11);
-        g.FillRectangle(b2, 13, 9, 5, 17);
-        g.FillRectangle(b3, 20, 12, 5, 14);
-
-        IntPtr hIcon = bmp.GetHicon();
         try
         {
-            using var temp = Icon.FromHandle(hIcon);
-            return (Icon)temp.Clone();
+            _notifyIcon.ShowBalloonTip(4000, title, message, WinForms.ToolTipIcon.Info);
         }
-        finally
-        {
-            DestroyIcon(hIcon);
-        }
+        catch { }
     }
 
-    [System.Runtime.InteropServices.DllImport("user32.dll", SetLastError = true)]
-    private static extern bool DestroyIcon(IntPtr hIcon);
+    private static Icon LoadMasterBallIcon()
+    {
+        try
+        {
+            var info = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico"));
+            if (info?.Stream != null)
+            {
+                using var s = info.Stream;
+                return new Icon(s, new Size(32, 32));
+            }
+        }
+        catch { }
+
+        return SystemIcons.Application;
+    }
 
     public void Dispose()
     {
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();
-        _generatedIcon.Dispose();
+        _trayIcon.Dispose();
     }
 }

@@ -11,8 +11,13 @@ public partial class SettingsWindow : Window
     private readonly Action<OverlayCorner> _onSnapCorner;
     private readonly Action _onToggleMoveMode;
     private readonly Action _onResetDefaults;
+    private readonly Action _onTriggerBallAnim;
+    private readonly Func<UpdateCheckResult, IProgress<string>, Task<(bool Ok, string Message)>> _onInstallUpdate;
 
-    // Must start true so XAML Slider/CheckBox initialization events during InitializeComponent() are ignored
+    private UpdateCheckResult? _pendingRelease;
+    private bool _isUpdating;
+
+    // Must start true so XAML Slider/CheckBox init events during InitializeComponent() are ignored
     private bool _loading = true;
 
     private static readonly SolidColorBrush ActiveBg = new(System.Windows.Media.Color.FromRgb(14, 165, 233));
@@ -25,7 +30,10 @@ public partial class SettingsWindow : Window
         Action onSettingsChanged,
         Action<OverlayCorner> onSnapCorner,
         Action onToggleMoveMode,
-        Action onResetDefaults)
+        Action onResetDefaults,
+        Action onTriggerBallAnim,
+        Func<UpdateCheckResult, IProgress<string>, Task<(bool Ok, string Message)>> onInstallUpdate,
+        UpdateCheckResult? initialUpdateResult = null)
     {
         _loading = true;
         _settings = settings;
@@ -33,9 +41,18 @@ public partial class SettingsWindow : Window
         _onSnapCorner = onSnapCorner;
         _onToggleMoveMode = onToggleMoveMode;
         _onResetDefaults = onResetDefaults;
+        _onTriggerBallAnim = onTriggerBallAnim;
+        _onInstallUpdate = onInstallUpdate;
+        _pendingRelease = initialUpdateResult;
 
         InitializeComponent();
+        TxtAppVersion.Text = UpdateService.GetCurrentVersionString();
         SyncFromSettings();
+
+        if (_pendingRelease != null)
+        {
+            ApplyUpdateCheckUi(_pendingRelease);
+        }
     }
 
     public void SyncFromSettings()
@@ -56,7 +73,11 @@ public partial class SettingsWindow : Window
             ChkShowMem.IsChecked = _settings.ShowMemorySection;
             ChkShowPerCore.IsChecked = _settings.ShowPerCoreSection;
             ChkShowFooter.IsChecked = _settings.ShowFooterHint;
+            ChkShowCpuIcon.IsChecked = _settings.ShowCpuIcon;
+            ChkAnimIcon.IsChecked = _settings.AnimateIconOnAction;
             ChkThermalColors.IsChecked = _settings.ThermalAlertColors;
+            ChkAutoCheckUpd.IsChecked = _settings.AutoCheckUpdates;
+            ChkAutoInstallUpd.IsChecked = _settings.AutoInstallUpdates;
             ChkAutoStart.IsChecked = SettingsService.IsAutoStartEnabled();
 
             RefreshHighlights();
@@ -65,6 +86,11 @@ public partial class SettingsWindow : Window
         {
             _loading = false;
         }
+    }
+
+    public void TriggerUpdateCheckFromExternal()
+    {
+        _ = CheckUpdatesAsync();
     }
 
     private void RefreshHighlights()
@@ -91,19 +117,20 @@ public partial class SettingsWindow : Window
         btn.BorderBrush = active ? ActiveBorder : InactiveBorder;
     }
 
-    private void ApplyAndNotify()
+    private void ApplyAndNotify(bool animateBall = false)
     {
         if (_loading || !IsInitialized) return;
         RefreshHighlights();
         _onSettingsChanged();
+        if (animateBall) _onTriggerBallAnim();
     }
 
-    private void BtnThemeBlack_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Black; ApplyAndNotify(); }
-    private void BtnThemeGray_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Gray; ApplyAndNotify(); }
-    private void BtnThemeWhite_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.White; ApplyAndNotify(); }
-    private void BtnThemeMidnight_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Midnight; ApplyAndNotify(); }
-    private void BtnThemeCyber_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Cyber; ApplyAndNotify(); }
-    private void BtnThemeEmerald_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Emerald; ApplyAndNotify(); }
+    private void BtnThemeBlack_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Black; ApplyAndNotify(true); }
+    private void BtnThemeGray_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Gray; ApplyAndNotify(true); }
+    private void BtnThemeWhite_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.White; ApplyAndNotify(true); }
+    private void BtnThemeMidnight_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Midnight; ApplyAndNotify(true); }
+    private void BtnThemeCyber_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Cyber; ApplyAndNotify(true); }
+    private void BtnThemeEmerald_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Emerald; ApplyAndNotify(true); }
 
     private void SliderOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -138,6 +165,8 @@ public partial class SettingsWindow : Window
     private void OptionChanged(object sender, RoutedEventArgs e)
     {
         if (_loading || !IsInitialized) return;
+        bool turnedOnIcon = !_settings.ShowCpuIcon && ChkShowCpuIcon.IsChecked == true;
+
         _settings.EdgeSnapEnabled = ChkEdgeSnap.IsChecked == true;
         _settings.ShowFpsSection = ChkShowFps.IsChecked == true;
         _settings.ShowFrametimeGraph = ChkShowGraph.IsChecked == true;
@@ -145,14 +174,101 @@ public partial class SettingsWindow : Window
         _settings.ShowMemorySection = ChkShowMem.IsChecked == true;
         _settings.ShowPerCoreSection = ChkShowPerCore.IsChecked == true;
         _settings.ShowFooterHint = ChkShowFooter.IsChecked == true;
+        _settings.ShowCpuIcon = ChkShowCpuIcon.IsChecked == true;
+        _settings.AnimateIconOnAction = ChkAnimIcon.IsChecked == true;
         _settings.ThermalAlertColors = ChkThermalColors.IsChecked == true;
-        ApplyAndNotify();
+        _settings.AutoCheckUpdates = ChkAutoCheckUpd.IsChecked == true;
+        _settings.AutoInstallUpdates = ChkAutoInstallUpd.IsChecked == true;
+        ApplyAndNotify(turnedOnIcon);
     }
 
     private void ChkAutoStart_Changed(object sender, RoutedEventArgs e)
     {
         if (_loading || !IsInitialized) return;
         SettingsService.SetAutoStart(ChkAutoStart.IsChecked == true);
+    }
+
+    private async void BtnCheckUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        await CheckUpdatesAsync();
+    }
+
+    private async Task CheckUpdatesAsync()
+    {
+        if (_isUpdating) return;
+        _isUpdating = true;
+        BtnCheckUpdate.IsEnabled = false;
+        BtnInstallUpdate.Visibility = Visibility.Collapsed;
+        TxtUpdateStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184));
+        TxtUpdateStatus.Text = "กำลังตรวจสอบเวอร์ชันล่าสุดจาก GitHub...";
+
+        try
+        {
+            var res = await UpdateService.CheckForUpdatesAsync();
+            _pendingRelease = res;
+            ApplyUpdateCheckUi(res);
+        }
+        finally
+        {
+            BtnCheckUpdate.IsEnabled = true;
+            _isUpdating = false;
+        }
+    }
+
+    private void ApplyUpdateCheckUi(UpdateCheckResult res)
+    {
+        if (!res.Success)
+        {
+            TxtUpdateStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 113, 113));
+            TxtUpdateStatus.Text = $"ตรวจสอบไม่สำเร็จ: {res.ErrorMessage}";
+            BtnInstallUpdate.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        if (res.UpdateAvailable)
+        {
+            TxtUpdateStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(52, 211, 153));
+            TxtUpdateStatus.Text = $"พบเวอร์ชันใหม่ {res.LatestVersion} (ปัจจุบัน {res.CurrentVersion})";
+            BtnInstallUpdate.Content = $"อัปเดตเป็น {res.LatestVersion}";
+            BtnInstallUpdate.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            TxtUpdateStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248));
+            TxtUpdateStatus.Text = $"คุณใช้งานเวอร์ชันล่าสุดแล้ว ({res.CurrentVersion})";
+            BtnInstallUpdate.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void BtnInstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isUpdating || _pendingRelease == null || !_pendingRelease.UpdateAvailable) return;
+
+        _isUpdating = true;
+        BtnCheckUpdate.IsEnabled = false;
+        BtnInstallUpdate.IsEnabled = false;
+
+        var progress = new Progress<string>(msg =>
+        {
+            TxtUpdateStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248));
+            TxtUpdateStatus.Text = msg;
+        });
+
+        try
+        {
+            var (ok, msg) = await _onInstallUpdate(_pendingRelease, progress);
+            if (!ok)
+            {
+                TxtUpdateStatus.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 113, 113));
+                TxtUpdateStatus.Text = msg;
+                BtnCheckUpdate.IsEnabled = true;
+                BtnInstallUpdate.IsEnabled = true;
+            }
+        }
+        finally
+        {
+            _isUpdating = false;
+        }
     }
 
     private void BtnReset_Click(object sender, RoutedEventArgs e)

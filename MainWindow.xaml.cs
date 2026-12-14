@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using SimpleOverlay.Models;
@@ -51,7 +52,19 @@ public partial class MainWindow : Window
     private TrayService? _tray;
     private SettingsWindow? _settingsWindow;
     private DispatcherTimer? _topmostTimer;
+    private DispatcherTimer? _ballAnimTimer;
+    private ImageSource[]? _ballFrames;
+    private int _ballAnimIndex;
+    private UpdateCheckResult? _latestUpdateResult;
     private HudSettings _settings = new();
+
+    private static readonly int[] BallFrameDurationsMs =
+    {
+        85, 68, 68, 68, 68,          // F1-F5: Fast 360 spin
+        130, 175, 210,               // F6-F8: Front hinged lid open
+        155, 220,                    // F9-F10: Close + twinkling 5-point stars
+        100, 88, 96, 88, 92, 160     // F11-F16: 3 bounces + settle
+    };
 
     private readonly Dictionary<int, CoreTileVisual> _coreVisuals = new();
     private bool _isVisible = true;
@@ -97,6 +110,7 @@ public partial class MainWindow : Window
         };
 
         BuildCpuTopologyUi(_coordinator.Topology);
+        InitMasterBallSprite();
 
         _tray = new TrayService(_coordinator.IsElevated);
         _tray.OpenSettingsRequested += () => Dispatcher.BeginInvoke(OpenSettingsWindow);
@@ -107,6 +121,7 @@ public partial class MainWindow : Window
             _settings.Theme = t;
             ApplyAllSettings(reposition: false);
             _settingsWindow?.SyncFromSettings();
+            TriggerBallOneShot();
         });
         _tray.CornerChanged += c => Dispatcher.BeginInvoke(() => SnapToCorner(c));
         _tray.ScaleChanged += s => Dispatcher.BeginInvoke(() =>
@@ -114,6 +129,11 @@ public partial class MainWindow : Window
             _settings.Scale = s;
             ApplyAllSettings(reposition: true);
             _settingsWindow?.SyncFromSettings();
+        });
+        _tray.CheckUpdatesRequested += () => Dispatcher.BeginInvoke(() =>
+        {
+            OpenSettingsWindow();
+            _settingsWindow?.TriggerUpdateCheckFromExternal();
         });
         _tray.RestartAsAdminRequested += () => Dispatcher.BeginInvoke(RestartAsAdministrator);
         _tray.ExitRequested += () => Dispatcher.BeginInvoke(() =>
@@ -147,6 +167,115 @@ public partial class MainWindow : Window
         {
             ApplyCornerPosition();
         }
+
+        // Background GitHub auto-update check (non-blocking)
+        if (_settings.AutoCheckUpdates)
+        {
+            _ = RunStartupUpdateCheckAsync();
+        }
+    }
+
+    private void InitMasterBallSprite()
+    {
+        try
+        {
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.UriSource = new Uri("pack://application:,,,/Assets/masterball_emerald_4x4.png", UriKind.Absolute);
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.EndInit();
+            bmp.Freeze();
+
+            _ballFrames = new ImageSource[16];
+            for (int i = 0; i < 16; i++)
+            {
+                int sx = (i % 4) * 64;
+                int sy = (i / 4) * 64;
+                var crop = new CroppedBitmap(bmp, new Int32Rect(sx, sy, 64, 64));
+                crop.Freeze();
+                _ballFrames[i] = crop;
+            }
+
+            ImgCpuBall.Source = _ballFrames[0];
+
+            _ballAnimTimer = new DispatcherTimer();
+            _ballAnimTimer.Tick += (_, _) => StepBallAnimation();
+        }
+        catch
+        {
+            _ballFrames = null;
+        }
+    }
+
+    public void TriggerBallOneShot()
+    {
+        if (!_settings.ShowCpuIcon || !_settings.AnimateIconOnAction || _ballFrames == null || _ballAnimTimer == null)
+            return;
+
+        _ballAnimTimer.Stop();
+        _ballAnimIndex = 0;
+        ImgCpuBall.Source = _ballFrames[0];
+        _ballAnimTimer.Interval = TimeSpan.FromMilliseconds(BallFrameDurationsMs[0]);
+        _ballAnimTimer.Start();
+    }
+
+    private void StepBallAnimation()
+    {
+        if (_ballFrames == null || _ballAnimTimer == null) return;
+
+        _ballAnimIndex++;
+        if (_ballAnimIndex >= _ballFrames.Length)
+        {
+            _ballAnimTimer.Stop();
+            _ballAnimIndex = 0;
+            ImgCpuBall.Source = _ballFrames[0]; // Return to crisp static idle frame!
+            return;
+        }
+
+        ImgCpuBall.Source = _ballFrames[_ballAnimIndex];
+        _ballAnimTimer.Interval = TimeSpan.FromMilliseconds(BallFrameDurationsMs[_ballAnimIndex]);
+    }
+
+    private async Task RunStartupUpdateCheckAsync()
+    {
+        try
+        {
+            await Task.Delay(3000);
+            if (_isShutdown) return;
+
+            var res = await UpdateService.CheckForUpdatesAsync();
+            _latestUpdateResult = res;
+
+            if (!res.Success || !res.UpdateAvailable || _isShutdown) return;
+
+            if (_settings.AutoInstallUpdates && !string.IsNullOrEmpty(res.DownloadZipUrl))
+            {
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    TxtStatusHint.Text = $"กำลังอัปเดต {res.LatestVersion}...";
+                    _tray?.ShowBalloon("SimpleOverlay Auto-Update", $"พบเวอร์ชันใหม่ {res.LatestVersion} กำลังดาวน์โหลดและอัปเดตอัตโนมัติ...");
+                });
+
+                var (ok, _) = await UpdateService.DownloadAndApplyUpdateAsync(res, _coordinator?.IsElevated == true);
+                if (ok && !_isShutdown)
+                {
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        ShutdownCleanly();
+                        System.Windows.Application.Current.Shutdown();
+                    });
+                }
+            }
+            else
+            {
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    TxtStatusHint.Text = $"มีอัปเดต {res.LatestVersion} (F8)";
+                    _tray?.ShowBalloon("พบเวอร์ชันใหม่ของ SimpleOverlay!", $"เวอร์ชัน {res.LatestVersion} พร้อมให้ดาวน์โหลดแล้ว กด F8 เพื่ออัปเดตได้เลย");
+                });
+            }
+        }
+        catch { }
     }
 
     public void OpenSettingsForTest()
@@ -183,11 +312,29 @@ public partial class MainWindow : Window
             onSettingsChanged: () => ApplyAllSettings(reposition: true),
             onSnapCorner: SnapToCorner,
             onToggleMoveMode: ToggleMoveMode,
-            onResetDefaults: ResetToDefaults);
+            onResetDefaults: ResetToDefaults,
+            onTriggerBallAnim: TriggerBallOneShot,
+            onInstallUpdate: ApplyUpdateFromSettingsAsync,
+            initialUpdateResult: _latestUpdateResult);
 
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
         _settingsWindow.Activate();
+        TriggerBallOneShot();
+    }
+
+    private async Task<(bool Ok, string Message)> ApplyUpdateFromSettingsAsync(UpdateCheckResult release, IProgress<string> progress)
+    {
+        var result = await UpdateService.DownloadAndApplyUpdateAsync(release, _coordinator?.IsElevated == true, progress);
+        if (result.Ok)
+        {
+            await Dispatcher.InvokeAsync(() =>
+            {
+                ShutdownCleanly();
+                System.Windows.Application.Current.Shutdown();
+            });
+        }
+        return result;
     }
 
     private void ResetToDefaults()
@@ -206,8 +353,12 @@ public partial class MainWindow : Window
         _settings.ShowMemorySection = d.ShowMemorySection;
         _settings.ShowPerCoreSection = d.ShowPerCoreSection;
         _settings.ShowFooterHint = d.ShowFooterHint;
+        _settings.ShowCpuIcon = d.ShowCpuIcon;
+        _settings.AnimateIconOnAction = d.AnimateIconOnAction;
         _settings.PollingIntervalMs = d.PollingIntervalMs;
         _settings.ThermalAlertColors = d.ThermalAlertColors;
+        _settings.AutoCheckUpdates = d.AutoCheckUpdates;
+        _settings.AutoInstallUpdates = d.AutoInstallUpdates;
 
         ApplyAllSettings(reposition: true);
         ApplyCornerPosition();
@@ -240,6 +391,7 @@ public partial class MainWindow : Window
         SectionMemory.Visibility = _settings.ShowMemorySection ? Visibility.Visible : Visibility.Collapsed;
         SectionPerCore.Visibility = _settings.ShowPerCoreSection ? Visibility.Visible : Visibility.Collapsed;
         SectionFooter.Visibility = (_settings.ShowFooterHint || _isMoveMode) ? Visibility.Visible : Visibility.Collapsed;
+        ImgCpuBall.Visibility = _settings.ShowCpuIcon ? Visibility.Visible : Visibility.Collapsed;
 
         DivAfterFps.Visibility = (_settings.ShowGpuSection || _settings.ShowMemorySection) ? Visibility.Visible : Visibility.Collapsed;
         DivAfterGpu.Visibility = _settings.ShowMemorySection ? Visibility.Visible : Visibility.Collapsed;
@@ -816,6 +968,7 @@ public partial class MainWindow : Window
             Show();
             var hwnd = new WindowInteropHelper(this).Handle;
             SetWindowPos(hwnd, HwndTopMost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate | SwpShowWindow);
+            TriggerBallOneShot();
         }
         else
         {
@@ -848,6 +1001,7 @@ public partial class MainWindow : Window
             TxtFooterHint.SetResourceReference(TextBlock.ForegroundProperty, "AccentBlue");
             Activate();
             Focus();
+            TriggerBallOneShot();
         }
         else
         {
@@ -1036,6 +1190,7 @@ public partial class MainWindow : Window
         _isShutdown = true;
 
         _settingsWindow?.Close();
+        _ballAnimTimer?.Stop();
         _topmostTimer?.Stop();
         _hotkey?.Dispose();
         _tray?.Dispose();

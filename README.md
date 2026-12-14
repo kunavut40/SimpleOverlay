@@ -6,7 +6,10 @@
 
 ---
 
-## ✨ ฟีเจอร์หลัก (v1.0.0)
+## ✨ ฟีเจอร์หลัก (v1.1.0)
+
+* **ไอคอน Master Ball (Emerald × Witchbrook 3D Pixel Art):** ฝังเป็นไอคอนแอป `.exe` / System Tray และวางอยู่หน้ารุ่น CPU บน Overlay (นิ่งเวลาปกติ ไม่กวนสายตา และเล่นอนิเมชันหมุน → เปิดฝา → ดาว 5 แฉก ★ → เด้ง 3 ที 1 รอบเฉพาะจังหวะกด `F8 / F9 / F10` หรือเปลี่ยนธีม)
+* **ระบบอัปเดตอัตโนมัติ (GitHub Releases Auto-Updater):** ตรวจหาเวอร์ชันใหม่จาก `kunavut40/SimpleOverlay` อัตโนมัติ พร้อมปุ่ม **"เช็กอัปเดต"** และ **"อัปเดตเลย"** ในหน้าตั้งค่า `F8` (ดาวน์โหลด แทนที่ไฟล์ โดยเก็บการตั้งค่าเดิมไว้ครบ และรีสตาร์ทเอง)
 
 * **FPS & Frametime (Windows ETW):** วัด `FPS`, `Frame Time (ms)`, `Avg ms`, `1% Low`, `0.1% Low`, `Latency`, สถานะ `GPU-bound / CPU-bound` และกราฟ Frametime แบบเรียลไทม์ผ่าน Windows ETW (`Microsoft-Windows-DXGI` / `DxgKrnl`) โดยไม่ยุ่งกับไฟล์เกม
 * **CPU รายคอร์อัตโนมัติ (Hybrid-Ready):**
@@ -33,7 +36,7 @@
 
 ## 📥 วิธีดาวน์โหลดและใช้งาน (สำหรับผู้ใช้ทั่วไป)
 
-1. ไปที่แท็บ **[Releases](../../releases/latest)** แล้วดาวน์โหลดไฟล์ `SimpleOverlay-v1.0.0-win-x64.zip`
+1. ไปที่แท็บ **[Releases](../../releases/latest)** แล้วดาวน์โหลดไฟล์ `SimpleOverlay-v1.1.0-win-x64.zip`
 2. แตกไฟล์ `.zip` ลงในโฟลเดอร์ที่ต้องการ
 3. ต้องมี **[.NET 8.0 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/8.0)** บนเครื่อง Windows 10/11
 4. เปิดใช้งาน:
@@ -53,7 +56,8 @@ dotnet build SimpleOverlay.csproj -c Release -o Release
 
 ---
 
-## 🗺️ Roadmap (กำลังพัฒนาในเวอร์ชันถัดไป)
+## 🗺️ Roadmap
 - [x] เปลี่ยนชื่อ Assembly/Executable เต็มรูปแบบเป็น `SimpleOverlay.exe`
-- [ ] ไอคอนพิกเซลเลือกเปลี่ยนได้ (9 ตัวละคร) พร้อมอนิเมชันเฉพาะจังหวะกดใช้งาน + ป้ายมุมขวาบน
-- [ ] ระบบตรวจจับและอัปเดตอัตโนมัติ (Auto-Updater ผ่าน GitHub Releases)
+- [x] ไอคอนพิกเซล Master Ball (64×64 Emerald × Witchbrook 3D) เป็นไอคอนแอป + หน้ารุ่น CPU พร้อมอนิเมชันเฉพาะจังหวะกดใช้งาน
+- [x] ระบบตรวจจับและอัปเดตอัตโนมัติ (Auto-Updater ผ่าน GitHub Releases)
+- [ ] ตัวเลือกสลับไอคอน 9 ตัวละครเพิ่มเติมในหน้าตั้งค่า

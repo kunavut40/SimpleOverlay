@@ -36,10 +36,16 @@ public sealed class HudSettings
     public bool ShowMemorySection { get; set; } = true;
     public bool ShowPerCoreSection { get; set; } = true;
     public bool ShowFooterHint { get; set; } = true;
+    public bool ShowCpuIcon { get; set; } = true;
+    public bool AnimateIconOnAction { get; set; } = true;
 
     // Behavior & Performance
     public int PollingIntervalMs { get; set; } = 500;     // 250, 500, 1000
     public bool ThermalAlertColors { get; set; } = true;
+
+    // Auto-Update (GitHub Releases)
+    public bool AutoCheckUpdates { get; set; } = true;
+    public bool AutoInstallUpdates { get; set; } = false;
 }
 
 public static class SettingsService
