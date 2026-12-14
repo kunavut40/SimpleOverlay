@@ -13,7 +13,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>SimpleOverlay</AssemblyName>
     <RootNamespace>SimpleOverlay</RootNamespace>
-    <Version>1.3.0</Version>
+    <Version>1.3.1</Version>
     <Product>SimpleOverlay</Product>
     <PublishSingleFile>false</PublishSingleFile>
   </PropertyGroup>

@@ -67,6 +67,7 @@ public partial class MainWindow : Window
     private bool _charReverse;
     private bool _hasTriggeredStartupChar;
     private double _charX;
+    private double _cuboneTripStartX;
     private int _charSeqPos;
     private int _charRunStep;
     private double _charFrameElapsedMs;
@@ -275,6 +276,20 @@ public partial class MainWindow : Window
         _ => 110
     };
 
+    private static int GetFrameDurationMs(OverlayCharacter ch, int frameIdx)
+    {
+        if (ch == OverlayCharacter.Cubone)
+        {
+            if (frameIdx == 3) return 265; // Airborne trip lunge forward
+            if (frameIdx == 4) return 240; // Ground faceplant skid to center
+            if (frameIdx == 5) return 220; // Dizzy stars beat
+        }
+        return CharacterFrameDurationsMs[frameIdx];
+    }
+
+    private static double GetCuboneLungeDistance(double stageW, double spriteW)
+        => Math.Min(74.0, Math.Max(44.0, (stageW - spriteW) * 0.34));
+
     public void TriggerCharacterRun(bool reverse)
     {
         if (!_settings.ShowBottomCharacter || _charAnimTimer == null)
@@ -288,6 +303,7 @@ public partial class MainWindow : Window
         var runFrames = GetRunFrames(_settings.SelectedCharacter);
 
         ImgRunnerCharacter.Visibility = Visibility.Visible;
+        Canvas.SetTop(ImgRunnerCharacter, 1);
 
         if (reverse)
         {
@@ -347,7 +363,14 @@ public partial class MainWindow : Window
         const double dtMs = 33.0;
         double spriteW = ImgRunnerCharacter.Width > 0 ? ImgRunnerCharacter.Width : 62.0;
         double stageW = CharacterStageCanvas.ActualWidth > 40 ? CharacterStageCanvas.ActualWidth : 240;
-        double targetX = Math.Max(6, (stageW - spriteW) * 0.5);
+        double centerTargetX = Math.Max(6, (stageW - spriteW) * 0.5);
+        double dir = _charReverse ? 1.0 : -1.0;
+
+        // Cubone walks in a short distance, then trips & lunges forward into centerTargetX
+        double stopX = _settings.SelectedCharacter == OverlayCharacter.Cubone
+            ? Math.Clamp(centerTargetX - dir * GetCuboneLungeDistance(stageW, spriteW), 6, Math.Max(6, stageW - spriteW - 6))
+            : centerTargetX;
+
         var runFrames = GetRunFrames(_settings.SelectedCharacter);
         var seqFrames = GetSequenceFrames(_settings.SelectedCharacter);
         double speed = GetMoveSpeed(_settings.SelectedCharacter);
@@ -356,7 +379,7 @@ public partial class MainWindow : Window
         switch (_charPhase)
         {
             case CharacterAnimPhase.RunningIn:
-                _charX += _charReverse ? speed : -speed;
+                _charX += dir * speed;
                 _charFrameElapsedMs += dtMs;
                 if (_charFrameElapsedMs >= runInterval)
                 {
@@ -365,13 +388,15 @@ public partial class MainWindow : Window
                     ImgRunnerCharacter.Source = frames[runFrames[_charRunStep]];
                 }
 
-                bool reachedTarget = _charReverse ? (_charX >= targetX) : (_charX <= targetX);
+                bool reachedTarget = _charReverse ? (_charX >= stopX) : (_charX <= stopX);
                 if (reachedTarget)
                 {
-                    _charX = targetX;
+                    _charX = stopX;
+                    _cuboneTripStartX = stopX;
                     _charPhase = CharacterAnimPhase.PlayingSequence;
                     _charSeqPos = 0;
                     _charFrameElapsedMs = 0;
+                    Canvas.SetTop(ImgRunnerCharacter, 1);
                     ImgRunnerCharacter.Source = frames[seqFrames[0]];
                 }
                 Canvas.SetLeft(ImgRunnerCharacter, _charX);
@@ -380,13 +405,50 @@ public partial class MainWindow : Window
             case CharacterAnimPhase.PlayingSequence:
                 _charFrameElapsedMs += dtMs;
                 int curFrameIdx = seqFrames[_charSeqPos];
-                if (_charFrameElapsedMs >= CharacterFrameDurationsMs[curFrameIdx])
+                int curDurMs = GetFrameDurationMs(_settings.SelectedCharacter, curFrameIdx);
+
+                // Kinematic trip-leap & skid into center for Cubone (frames 3 and 4)
+                if (_settings.SelectedCharacter == OverlayCharacter.Cubone)
                 {
+                    double t = Math.Clamp(_charFrameElapsedMs / curDurMs, 0.0, 1.0);
+                    double totalDelta = centerTargetX - _cuboneTripStartX;
+                    if (curFrameIdx == 3)
+                    {
+                        // Airborne forward lunge (covers 68% of distance with hop arc)
+                        _charX = _cuboneTripStartX + totalDelta * (0.68 * t);
+                        double arcY = 1.0 - 6.0 * Math.Sin(t * Math.PI);
+                        Canvas.SetLeft(ImgRunnerCharacter, _charX);
+                        Canvas.SetTop(ImgRunnerCharacter, arcY);
+                    }
+                    else if (curFrameIdx == 4)
+                    {
+                        // Faceplant ground skid decelerating cleanly into centerTargetX
+                        double easeOut = 1.0 - (1.0 - t) * (1.0 - t);
+                        _charX = _cuboneTripStartX + totalDelta * (0.68 + 0.32 * easeOut);
+                        Canvas.SetLeft(ImgRunnerCharacter, _charX);
+                        Canvas.SetTop(ImgRunnerCharacter, 1.0);
+                    }
+                    else
+                    {
+                        Canvas.SetTop(ImgRunnerCharacter, 1.0);
+                    }
+                }
+
+                if (_charFrameElapsedMs >= curDurMs)
+                {
+                    if (_settings.SelectedCharacter == OverlayCharacter.Cubone && curFrameIdx == 4)
+                    {
+                        _charX = centerTargetX;
+                        Canvas.SetLeft(ImgRunnerCharacter, _charX);
+                        Canvas.SetTop(ImgRunnerCharacter, 1.0);
+                    }
+
                     _charFrameElapsedMs = 0;
                     _charSeqPos++;
                     if (_charSeqPos >= seqFrames.Length)
                     {
                         // Immediately run out of the scene without pausing
+                        Canvas.SetTop(ImgRunnerCharacter, 1.0);
                         _charPhase = CharacterAnimPhase.RunningOut;
                         _charRunStep = 0;
                         ImgRunnerCharacter.Source = frames[runFrames[0]];
@@ -399,8 +461,9 @@ public partial class MainWindow : Window
                 break;
 
             case CharacterAnimPhase.RunningOut:
+                Canvas.SetTop(ImgRunnerCharacter, 1.0);
                 double exitSpeed = speed + 0.4;
-                _charX += _charReverse ? exitSpeed : -exitSpeed;
+                _charX += dir * exitSpeed;
                 _charFrameElapsedMs += dtMs;
                 if (_charFrameElapsedMs >= runInterval)
                 {
