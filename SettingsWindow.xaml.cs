@@ -11,7 +11,7 @@ public partial class SettingsWindow : Window
     private readonly Action<OverlayCorner> _onSnapCorner;
     private readonly Action _onToggleMoveMode;
     private readonly Action _onResetDefaults;
-    private readonly Action _onTriggerBallAnim;
+    private readonly Action _onTriggerCharacterAnim;
     private readonly Func<UpdateCheckResult, IProgress<string>, Task<(bool Ok, string Message)>> _onInstallUpdate;
 
     private UpdateCheckResult? _pendingRelease;
@@ -31,7 +31,7 @@ public partial class SettingsWindow : Window
         Action<OverlayCorner> onSnapCorner,
         Action onToggleMoveMode,
         Action onResetDefaults,
-        Action onTriggerBallAnim,
+        Action onTriggerCharacterAnim,
         Func<UpdateCheckResult, IProgress<string>, Task<(bool Ok, string Message)>> onInstallUpdate,
         UpdateCheckResult? initialUpdateResult = null)
     {
@@ -41,7 +41,7 @@ public partial class SettingsWindow : Window
         _onSnapCorner = onSnapCorner;
         _onToggleMoveMode = onToggleMoveMode;
         _onResetDefaults = onResetDefaults;
-        _onTriggerBallAnim = onTriggerBallAnim;
+        _onTriggerCharacterAnim = onTriggerCharacterAnim;
         _onInstallUpdate = onInstallUpdate;
         _pendingRelease = initialUpdateResult;
 
@@ -73,8 +73,7 @@ public partial class SettingsWindow : Window
             ChkShowMem.IsChecked = _settings.ShowMemorySection;
             ChkShowPerCore.IsChecked = _settings.ShowPerCoreSection;
             ChkShowFooter.IsChecked = _settings.ShowFooterHint;
-            ChkShowCpuIcon.IsChecked = _settings.ShowCpuIcon;
-            ChkAnimIcon.IsChecked = _settings.AnimateIconOnAction;
+            ChkShowCharacter.IsChecked = _settings.ShowBottomCharacter;
             ChkThermalColors.IsChecked = _settings.ThermalAlertColors;
             ChkAutoCheckUpd.IsChecked = _settings.AutoCheckUpdates;
             ChkAutoInstallUpd.IsChecked = _settings.AutoInstallUpdates;
@@ -109,6 +108,9 @@ public partial class SettingsWindow : Window
         SetActive(BtnPoll250, _settings.PollingIntervalMs == 250);
         SetActive(BtnPoll500, _settings.PollingIntervalMs == 500);
         SetActive(BtnPoll1000, _settings.PollingIntervalMs == 1000);
+
+        SetActive(BtnCharPsyduck, _settings.SelectedCharacter == OverlayCharacter.PsyduckXmas);
+        SetActive(BtnCharGreymon, _settings.SelectedCharacter == OverlayCharacter.Greymon);
     }
 
     private static void SetActive(System.Windows.Controls.Button btn, bool active)
@@ -117,12 +119,12 @@ public partial class SettingsWindow : Window
         btn.BorderBrush = active ? ActiveBorder : InactiveBorder;
     }
 
-    private void ApplyAndNotify(bool animateBall = false)
+    private void ApplyAndNotify(bool animateCharacter = false)
     {
         if (_loading || !IsInitialized) return;
         RefreshHighlights();
         _onSettingsChanged();
-        if (animateBall) _onTriggerBallAnim();
+        if (animateCharacter) _onTriggerCharacterAnim();
     }
 
     private void BtnThemeBlack_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Black; ApplyAndNotify(true); }
@@ -162,10 +164,13 @@ public partial class SettingsWindow : Window
     private void BtnPoll500_Click(object sender, RoutedEventArgs e) { _settings.PollingIntervalMs = 500; ApplyAndNotify(); }
     private void BtnPoll1000_Click(object sender, RoutedEventArgs e) { _settings.PollingIntervalMs = 1000; ApplyAndNotify(); }
 
+    private void BtnCharPsyduck_Click(object sender, RoutedEventArgs e) { _settings.SelectedCharacter = OverlayCharacter.PsyduckXmas; ApplyAndNotify(true); }
+    private void BtnCharGreymon_Click(object sender, RoutedEventArgs e) { _settings.SelectedCharacter = OverlayCharacter.Greymon; ApplyAndNotify(true); }
+
     private void OptionChanged(object sender, RoutedEventArgs e)
     {
         if (_loading || !IsInitialized) return;
-        bool turnedOnIcon = !_settings.ShowCpuIcon && ChkShowCpuIcon.IsChecked == true;
+        bool turnedOnChar = !_settings.ShowBottomCharacter && ChkShowCharacter.IsChecked == true;
 
         _settings.EdgeSnapEnabled = ChkEdgeSnap.IsChecked == true;
         _settings.ShowFpsSection = ChkShowFps.IsChecked == true;
@@ -174,12 +179,11 @@ public partial class SettingsWindow : Window
         _settings.ShowMemorySection = ChkShowMem.IsChecked == true;
         _settings.ShowPerCoreSection = ChkShowPerCore.IsChecked == true;
         _settings.ShowFooterHint = ChkShowFooter.IsChecked == true;
-        _settings.ShowCpuIcon = ChkShowCpuIcon.IsChecked == true;
-        _settings.AnimateIconOnAction = ChkAnimIcon.IsChecked == true;
+        _settings.ShowBottomCharacter = ChkShowCharacter.IsChecked == true;
         _settings.ThermalAlertColors = ChkThermalColors.IsChecked == true;
         _settings.AutoCheckUpdates = ChkAutoCheckUpd.IsChecked == true;
         _settings.AutoInstallUpdates = ChkAutoInstallUpd.IsChecked == true;
-        ApplyAndNotify(turnedOnIcon);
+        ApplyAndNotify(turnedOnChar);
     }
 
     private void ChkAutoStart_Changed(object sender, RoutedEventArgs e)

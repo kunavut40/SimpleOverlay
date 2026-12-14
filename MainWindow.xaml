@@ -2,7 +2,6 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="SimpleOverlay"
-        Icon="pack://application:,,,/Assets/app.ico"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -265,7 +264,7 @@
           <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- CPU Header (with Master Ball pixel icon right before CPU model name, no app name!) -->
+        <!-- CPU Header -->
         <Grid Grid.Row="0" Margin="0,0,0,6">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
@@ -276,10 +275,6 @@
             <TextBlock Text="CPU" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentPurple}"/>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0">
-            <Image x:Name="ImgCpuBall" Width="20" Height="20" Margin="0,-3,4,-3"
-                   VerticalAlignment="Center"
-                   RenderOptions.BitmapScalingMode="NearestNeighbor"
-                   SnapsToDevicePixels="True"/>
             <TextBlock x:Name="TxtCpuName" Text="Detecting CPU..."
                        FontSize="10" Foreground="{DynamicResource TextMuted}"
                        TextTrimming="CharacterEllipsis" MaxWidth="225"
@@ -348,23 +343,38 @@
                      Foreground="{DynamicResource TextDim}"/>
         </StackPanel>
 
-        <!-- Dynamic Per-Core Panel (Auto-adapts to 14700K 8P+12E or any CPU) -->
-        <StackPanel x:Name="SectionPerCore" Grid.Row="2" VerticalAlignment="Top">
-          <Grid Margin="0,0,0,3">
-            <TextBlock x:Name="TxtPCoresHeader" Text="Performance Cores" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentPurple}"/>
-            <TextBlock x:Name="TxtPCoresAvg" Text="" FontFamily="{StaticResource MonoFont}" FontSize="9.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right"/>
-          </Grid>
-          <UniformGrid x:Name="PCoresGrid" Columns="8" Margin="0,0,0,6"/>
-
-          <!-- E-Cores Section (Visible only on Hybrid CPUs like i7-14700K) -->
-          <StackPanel x:Name="ECoresSection" Visibility="Collapsed">
+        <!-- Dynamic Per-Core Panel + Bottom Character Stage -->
+        <Grid Grid.Row="2">
+          <StackPanel x:Name="SectionPerCore" VerticalAlignment="Top">
             <Grid Margin="0,0,0,3">
-              <TextBlock x:Name="TxtECoresHeader" Text="Efficiency Cores" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTeal}"/>
-              <TextBlock x:Name="TxtECoresAvg" Text="" FontFamily="{StaticResource MonoFont}" FontSize="9.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right"/>
+              <TextBlock x:Name="TxtPCoresHeader" Text="Performance Cores" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentPurple}"/>
+              <TextBlock x:Name="TxtPCoresAvg" Text="" FontFamily="{StaticResource MonoFont}" FontSize="9.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right"/>
             </Grid>
-            <UniformGrid x:Name="ECoresGrid" Columns="6"/>
+            <UniformGrid x:Name="PCoresGrid" Columns="8" Margin="0,0,0,6"/>
+
+            <!-- E-Cores Section (Visible only on Hybrid CPUs like i7-14700K) -->
+            <StackPanel x:Name="ECoresSection" Visibility="Collapsed">
+              <Grid Margin="0,0,0,3">
+                <TextBlock x:Name="TxtECoresHeader" Text="Efficiency Cores" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTeal}"/>
+                <TextBlock x:Name="TxtECoresAvg" Text="" FontFamily="{StaticResource MonoFont}" FontSize="9.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right"/>
+              </Grid>
+              <UniformGrid x:Name="ECoresGrid" Columns="6"/>
+            </StackPanel>
           </StackPanel>
-        </StackPanel>
+
+          <!-- Bottom Running Character Stage (1 character at a time, runs in from the right) -->
+          <Canvas x:Name="CharacterStageCanvas"
+                  Height="44"
+                  VerticalAlignment="Bottom"
+                  ClipToBounds="True"
+                  IsHitTestVisible="False">
+            <Image x:Name="ImgRunnerCharacter"
+                   Width="42" Height="42"
+                   Canvas.Left="400" Canvas.Top="1"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   SnapsToDevicePixels="True"/>
+          </Canvas>
+        </Grid>
 
         <!-- Subtle Footer -->
         <Grid x:Name="SectionFooter" Grid.Row="3" Margin="0,7,0,0">

@@ -14,6 +14,12 @@ public enum HudTheme
     Emerald
 }
 
+public enum OverlayCharacter
+{
+    PsyduckXmas,
+    Greymon
+}
+
 public sealed class HudSettings
 {
     // Position & Scale
@@ -36,8 +42,8 @@ public sealed class HudSettings
     public bool ShowMemorySection { get; set; } = true;
     public bool ShowPerCoreSection { get; set; } = true;
     public bool ShowFooterHint { get; set; } = true;
-    public bool ShowCpuIcon { get; set; } = true;
-    public bool AnimateIconOnAction { get; set; } = true;
+    public bool ShowBottomCharacter { get; set; } = true;
+    public OverlayCharacter SelectedCharacter { get; set; } = OverlayCharacter.PsyduckXmas;
 
     // Behavior & Performance
     public int PollingIntervalMs { get; set; } = 500;     // 250, 500, 1000

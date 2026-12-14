@@ -52,19 +52,38 @@ public partial class MainWindow : Window
     private TrayService? _tray;
     private SettingsWindow? _settingsWindow;
     private DispatcherTimer? _topmostTimer;
-    private DispatcherTimer? _ballAnimTimer;
-    private ImageSource[]? _ballFrames;
-    private int _ballAnimIndex;
+    private DispatcherTimer? _charAnimTimer;
+    private readonly Dictionary<OverlayCharacter, ImageSource[]> _characterFrames = new();
+    private OverlayCharacter? _loadedCharacter;
+
+    private enum CharacterAnimPhase
+    {
+        RunningIn,
+        PlayingSequence,
+        IdleHold,
+        RunningOut,
+        CooldownWait
+    }
+
+    private CharacterAnimPhase _charPhase = CharacterAnimPhase.RunningIn;
+    private double _charX;
+    private int _charSeqIndex;
+    private int _charRunStep;
+    private double _charPhaseElapsedMs;
+    private double _charFrameElapsedMs;
     private UpdateCheckResult? _latestUpdateResult;
     private HudSettings _settings = new();
 
-    private static readonly int[] BallFrameDurationsMs =
+    private static readonly int[] CharacterFrameDurationsMs =
     {
-        85, 68, 68, 68, 68,          // F1-F5: Fast 360 spin
-        130, 175, 210,               // F6-F8: Front hinged lid open
-        155, 220,                    // F9-F10: Close + twinkling 5-point stars
-        100, 88, 96, 88, 92, 160     // F11-F16: 3 bounces + settle
+        120, 110, 120, 160,
+        120, 160, 130, 130,
+        120, 160, 120, 130,
+        160, 120, 120, 180
     };
+
+    private static readonly int[] PsyduckRunFrames = { 2, 3, 1, 9 };
+    private static readonly int[] GreymonRunFrames = { 7, 8, 3, 10 };
 
     private readonly Dictionary<int, CoreTileVisual> _coreVisuals = new();
     private bool _isVisible = true;
@@ -110,7 +129,7 @@ public partial class MainWindow : Window
         };
 
         BuildCpuTopologyUi(_coordinator.Topology);
-        InitMasterBallSprite();
+        InitBottomCharacterRunner();
 
         _tray = new TrayService(_coordinator.IsElevated);
         _tray.OpenSettingsRequested += () => Dispatcher.BeginInvoke(OpenSettingsWindow);
@@ -121,7 +140,7 @@ public partial class MainWindow : Window
             _settings.Theme = t;
             ApplyAllSettings(reposition: false);
             _settingsWindow?.SyncFromSettings();
-            TriggerBallOneShot();
+            TriggerCharacterRunFromRight();
         });
         _tray.CornerChanged += c => Dispatcher.BeginInvoke(() => SnapToCorner(c));
         _tray.ScaleChanged += s => Dispatcher.BeginInvoke(() =>
@@ -175,65 +194,171 @@ public partial class MainWindow : Window
         }
     }
 
-    private void InitMasterBallSprite()
+    private void InitBottomCharacterRunner()
     {
         try
         {
-            var bmp = new BitmapImage();
-            bmp.BeginInit();
-            bmp.UriSource = new Uri("pack://application:,,,/Assets/masterball_emerald_4x4.png", UriKind.Absolute);
-            bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.EndInit();
-            bmp.Freeze();
+            LoadCharacterSpritesheet(OverlayCharacter.PsyduckXmas, "pack://application:,,,/Assets/psyduck_xmas_4x4.png");
+            LoadCharacterSpritesheet(OverlayCharacter.Greymon, "pack://application:,,,/Assets/greymon_4x4.png");
 
-            _ballFrames = new ImageSource[16];
-            for (int i = 0; i < 16; i++)
-            {
-                int sx = (i % 4) * 64;
-                int sy = (i / 4) * 64;
-                var crop = new CroppedBitmap(bmp, new Int32Rect(sx, sy, 64, 64));
-                crop.Freeze();
-                _ballFrames[i] = crop;
-            }
-
-            ImgCpuBall.Source = _ballFrames[0];
-
-            _ballAnimTimer = new DispatcherTimer();
-            _ballAnimTimer.Tick += (_, _) => StepBallAnimation();
+            _charAnimTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+            _charAnimTimer.Tick += (_, _) => StepBottomCharacterAnimation();
         }
         catch
         {
-            _ballFrames = null;
+            _characterFrames.Clear();
         }
     }
 
-    public void TriggerBallOneShot()
+    private void LoadCharacterSpritesheet(OverlayCharacter character, string packUri)
     {
-        if (!_settings.ShowCpuIcon || !_settings.AnimateIconOnAction || _ballFrames == null || _ballAnimTimer == null)
-            return;
+        var bmp = new BitmapImage();
+        bmp.BeginInit();
+        bmp.UriSource = new Uri(packUri, UriKind.Absolute);
+        bmp.CacheOption = BitmapCacheOption.OnLoad;
+        bmp.EndInit();
+        bmp.Freeze();
 
-        _ballAnimTimer.Stop();
-        _ballAnimIndex = 0;
-        ImgCpuBall.Source = _ballFrames[0];
-        _ballAnimTimer.Interval = TimeSpan.FromMilliseconds(BallFrameDurationsMs[0]);
-        _ballAnimTimer.Start();
-    }
-
-    private void StepBallAnimation()
-    {
-        if (_ballFrames == null || _ballAnimTimer == null) return;
-
-        _ballAnimIndex++;
-        if (_ballAnimIndex >= _ballFrames.Length)
+        int cellW = bmp.PixelWidth / 4;
+        int cellH = bmp.PixelHeight / 4;
+        var frames = new ImageSource[16];
+        for (int i = 0; i < 16; i++)
         {
-            _ballAnimTimer.Stop();
-            _ballAnimIndex = 0;
-            ImgCpuBall.Source = _ballFrames[0]; // Return to crisp static idle frame!
+            int sx = (i % 4) * cellW;
+            int sy = (i / 4) * cellH;
+            var crop = new CroppedBitmap(bmp, new Int32Rect(sx, sy, cellW, cellH));
+            crop.Freeze();
+            frames[i] = crop;
+        }
+        _characterFrames[character] = frames;
+    }
+
+    public void TriggerCharacterRunFromRight()
+    {
+        if (!_settings.ShowBottomCharacter || _charAnimTimer == null)
+            return;
+
+        if (!_characterFrames.TryGetValue(_settings.SelectedCharacter, out var frames) || frames.Length == 0)
+            return;
+
+        _loadedCharacter = _settings.SelectedCharacter;
+        double stageW = CharacterStageCanvas.ActualWidth > 40 ? CharacterStageCanvas.ActualWidth : 240;
+        _charX = stageW + 6;
+        _charPhase = CharacterAnimPhase.RunningIn;
+        _charSeqIndex = 0;
+        _charRunStep = 0;
+        _charPhaseElapsedMs = 0;
+        _charFrameElapsedMs = 0;
+
+        Canvas.SetLeft(ImgRunnerCharacter, _charX);
+        var runFrames = _settings.SelectedCharacter == OverlayCharacter.Greymon ? GreymonRunFrames : PsyduckRunFrames;
+        ImgRunnerCharacter.Source = frames[runFrames[0]];
+
+        if (!_charAnimTimer.IsEnabled)
+            _charAnimTimer.Start();
+    }
+
+    private void StepBottomCharacterAnimation()
+    {
+        if (!_settings.ShowBottomCharacter || !_isVisible || _charAnimTimer == null)
+        {
+            _charAnimTimer?.Stop();
             return;
         }
 
-        ImgCpuBall.Source = _ballFrames[_ballAnimIndex];
-        _ballAnimTimer.Interval = TimeSpan.FromMilliseconds(BallFrameDurationsMs[_ballAnimIndex]);
+        if (_loadedCharacter != _settings.SelectedCharacter)
+        {
+            TriggerCharacterRunFromRight();
+            return;
+        }
+
+        if (!_characterFrames.TryGetValue(_settings.SelectedCharacter, out var frames) || frames.Length == 0)
+            return;
+
+        const double dtMs = 33.0;
+        const double spriteW = 42.0;
+        double stageW = CharacterStageCanvas.ActualWidth > 40 ? CharacterStageCanvas.ActualWidth : 240;
+        double targetX = Math.Max(6, (stageW - spriteW) * 0.5);
+        var runFrames = _settings.SelectedCharacter == OverlayCharacter.Greymon ? GreymonRunFrames : PsyduckRunFrames;
+
+        switch (_charPhase)
+        {
+            case CharacterAnimPhase.RunningIn:
+                _charX -= 3.2;
+                _charFrameElapsedMs += dtMs;
+                if (_charFrameElapsedMs >= 110)
+                {
+                    _charFrameElapsedMs = 0;
+                    _charRunStep = (_charRunStep + 1) % runFrames.Length;
+                    ImgRunnerCharacter.Source = frames[runFrames[_charRunStep]];
+                }
+                if (_charX <= targetX)
+                {
+                    _charX = targetX;
+                    _charPhase = CharacterAnimPhase.PlayingSequence;
+                    _charSeqIndex = 0;
+                    _charFrameElapsedMs = 0;
+                    ImgRunnerCharacter.Source = frames[0];
+                }
+                Canvas.SetLeft(ImgRunnerCharacter, _charX);
+                break;
+
+            case CharacterAnimPhase.PlayingSequence:
+                _charFrameElapsedMs += dtMs;
+                if (_charFrameElapsedMs >= CharacterFrameDurationsMs[_charSeqIndex])
+                {
+                    _charFrameElapsedMs = 0;
+                    _charSeqIndex++;
+                    if (_charSeqIndex >= frames.Length)
+                    {
+                        _charSeqIndex = 0;
+                        _charPhase = CharacterAnimPhase.IdleHold;
+                        _charPhaseElapsedMs = 0;
+                        ImgRunnerCharacter.Source = frames[0];
+                    }
+                    else
+                    {
+                        ImgRunnerCharacter.Source = frames[_charSeqIndex];
+                    }
+                }
+                break;
+
+            case CharacterAnimPhase.IdleHold:
+                _charPhaseElapsedMs += dtMs;
+                if (_charPhaseElapsedMs >= 4200)
+                {
+                    _charPhase = CharacterAnimPhase.RunningOut;
+                    _charRunStep = 0;
+                    _charFrameElapsedMs = 0;
+                }
+                break;
+
+            case CharacterAnimPhase.RunningOut:
+                _charX -= 3.4;
+                _charFrameElapsedMs += dtMs;
+                if (_charFrameElapsedMs >= 110)
+                {
+                    _charFrameElapsedMs = 0;
+                    _charRunStep = (_charRunStep + 1) % runFrames.Length;
+                    ImgRunnerCharacter.Source = frames[runFrames[_charRunStep]];
+                }
+                if (_charX <= -spriteW - 8)
+                {
+                    _charX = -spriteW - 8;
+                    _charPhase = CharacterAnimPhase.CooldownWait;
+                    _charPhaseElapsedMs = 0;
+                }
+                Canvas.SetLeft(ImgRunnerCharacter, _charX);
+                break;
+
+            case CharacterAnimPhase.CooldownWait:
+                _charPhaseElapsedMs += dtMs;
+                if (_charPhaseElapsedMs >= 1800)
+                {
+                    TriggerCharacterRunFromRight();
+                }
+                break;
+        }
     }
 
     private async Task RunStartupUpdateCheckAsync()
@@ -313,14 +438,14 @@ public partial class MainWindow : Window
             onSnapCorner: SnapToCorner,
             onToggleMoveMode: ToggleMoveMode,
             onResetDefaults: ResetToDefaults,
-            onTriggerBallAnim: TriggerBallOneShot,
+            onTriggerCharacterAnim: TriggerCharacterRunFromRight,
             onInstallUpdate: ApplyUpdateFromSettingsAsync,
             initialUpdateResult: _latestUpdateResult);
 
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
         _settingsWindow.Activate();
-        TriggerBallOneShot();
+        TriggerCharacterRunFromRight();
     }
 
     private async Task<(bool Ok, string Message)> ApplyUpdateFromSettingsAsync(UpdateCheckResult release, IProgress<string> progress)
@@ -353,8 +478,8 @@ public partial class MainWindow : Window
         _settings.ShowMemorySection = d.ShowMemorySection;
         _settings.ShowPerCoreSection = d.ShowPerCoreSection;
         _settings.ShowFooterHint = d.ShowFooterHint;
-        _settings.ShowCpuIcon = d.ShowCpuIcon;
-        _settings.AnimateIconOnAction = d.AnimateIconOnAction;
+        _settings.ShowBottomCharacter = d.ShowBottomCharacter;
+        _settings.SelectedCharacter = d.SelectedCharacter;
         _settings.PollingIntervalMs = d.PollingIntervalMs;
         _settings.ThermalAlertColors = d.ThermalAlertColors;
         _settings.AutoCheckUpdates = d.AutoCheckUpdates;
@@ -391,7 +516,19 @@ public partial class MainWindow : Window
         SectionMemory.Visibility = _settings.ShowMemorySection ? Visibility.Visible : Visibility.Collapsed;
         SectionPerCore.Visibility = _settings.ShowPerCoreSection ? Visibility.Visible : Visibility.Collapsed;
         SectionFooter.Visibility = (_settings.ShowFooterHint || _isMoveMode) ? Visibility.Visible : Visibility.Collapsed;
-        ImgCpuBall.Visibility = _settings.ShowCpuIcon ? Visibility.Visible : Visibility.Collapsed;
+        CharacterStageCanvas.Visibility = _settings.ShowBottomCharacter ? Visibility.Visible : Visibility.Collapsed;
+
+        if (_settings.ShowBottomCharacter && _isVisible)
+        {
+            if (_charAnimTimer != null && (!_charAnimTimer.IsEnabled || _loadedCharacter != _settings.SelectedCharacter))
+            {
+                TriggerCharacterRunFromRight();
+            }
+        }
+        else
+        {
+            _charAnimTimer?.Stop();
+        }
 
         DivAfterFps.Visibility = (_settings.ShowGpuSection || _settings.ShowMemorySection) ? Visibility.Visible : Visibility.Collapsed;
         DivAfterGpu.Visibility = _settings.ShowMemorySection ? Visibility.Visible : Visibility.Collapsed;
@@ -968,7 +1105,7 @@ public partial class MainWindow : Window
             Show();
             var hwnd = new WindowInteropHelper(this).Handle;
             SetWindowPos(hwnd, HwndTopMost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate | SwpShowWindow);
-            TriggerBallOneShot();
+            TriggerCharacterRunFromRight();
         }
         else
         {
@@ -1001,7 +1138,7 @@ public partial class MainWindow : Window
             TxtFooterHint.SetResourceReference(TextBlock.ForegroundProperty, "AccentBlue");
             Activate();
             Focus();
-            TriggerBallOneShot();
+            TriggerCharacterRunFromRight();
         }
         else
         {
@@ -1190,7 +1327,7 @@ public partial class MainWindow : Window
         _isShutdown = true;
 
         _settingsWindow?.Close();
-        _ballAnimTimer?.Stop();
+        _charAnimTimer?.Stop();
         _topmostTimer?.Stop();
         _hotkey?.Dispose();
         _tray?.Dispose();
