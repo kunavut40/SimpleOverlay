@@ -1,0 +1,251 @@
+<Window x:Class="PerfHud.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PerfHud — ตั้งค่า Overlay"
+        Width="440"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="#11141C"
+        Foreground="#F1F5F9"
+        Topmost="True"
+        FontFamily="Segoe UI, Tahoma">
+
+  <Window.Resources>
+    <SolidColorBrush x:Key="PanelBg" Color="#181D29"/>
+    <SolidColorBrush x:Key="PanelBorder" Color="#26FFFFFF"/>
+    <SolidColorBrush x:Key="BtnBg" Color="#222938"/>
+    <SolidColorBrush x:Key="BtnActiveBg" Color="#0EA5E9"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#94A3B8"/>
+
+    <Style x:Key="PillBtn" TargetType="Button">
+      <Setter Property="Background" Value="{StaticResource BtnBg}"/>
+      <Setter Property="Foreground" Value="#E2E8F0"/>
+      <Setter Property="BorderBrush" Value="#2AFFFFFF"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="10,6"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="6"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="#38BDF8"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="DarkCheck" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#E2E8F0"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Margin" Value="0,3"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+  </Window.Resources>
+
+  <StackPanel Margin="16,14,16,14">
+
+    <!-- Header -->
+    <Grid Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock Text="ตั้งค่า PerfHud Overlay" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
+        <TextBlock Text="ปรับแล้วเห็นผลบนหน้าจอทันที · F8 ตั้งค่า · F9 ซ่อน/แสดง · F10 ลากย้าย"
+                   FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,2,0,0"/>
+      </StackPanel>
+    </Grid>
+
+    <!-- 1. Theme & Appearance -->
+    <Border Background="{StaticResource PanelBg}" BorderBrush="{StaticResource PanelBorder}"
+            BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+      <StackPanel>
+        <TextBlock Text="ธีมสี &amp; หน้าตา (Theme &amp; Appearance)" FontSize="12" FontWeight="SemiBold"
+                   Foreground="#38BDF8" Margin="0,0,0,8"/>
+
+        <!-- Theme Buttons: 6 Curated Themes (3x2 Grid) -->
+        <UniformGrid Columns="3" Margin="0,0,0,10">
+          <Button x:Name="BtnThemeBlack" Style="{StaticResource PillBtn}" Margin="0,0,4,4" Click="BtnThemeBlack_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="12" Height="12" CornerRadius="6" Background="#0B0E14" BorderBrush="#64748B" BorderThickness="1" Margin="0,0,6,0"/>
+              <TextBlock Text="ดำ (Black)"/>
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="BtnThemeGray" Style="{StaticResource PillBtn}" Margin="2,0,2,4" Click="BtnThemeGray_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="12" Height="12" CornerRadius="6" Background="#3A404E" BorderBrush="#94A3B8" BorderThickness="1" Margin="0,0,6,0"/>
+              <TextBlock Text="เทา (Gray)"/>
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="BtnThemeWhite" Style="{StaticResource PillBtn}" Margin="4,0,0,4" Click="BtnThemeWhite_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="12" Height="12" CornerRadius="6" Background="#F4F6FA" BorderBrush="#94A3B8" BorderThickness="1" Margin="0,0,6,0"/>
+              <TextBlock Text="ขาว (White)"/>
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="BtnThemeMidnight" Style="{StaticResource PillBtn}" Margin="0,2,4,0" Click="BtnThemeMidnight_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="12" Height="12" CornerRadius="6" Background="#0A1324" BorderBrush="#38BDF8" BorderThickness="1" Margin="0,0,6,0"/>
+              <TextBlock Text="น้ำเงินเข้ม"/>
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="BtnThemeCyber" Style="{StaticResource PillBtn}" Margin="2,2,2,0" Click="BtnThemeCyber_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="12" Height="12" CornerRadius="6" Background="#160D23" BorderBrush="#C084FC" BorderThickness="1" Margin="0,0,6,0"/>
+              <TextBlock Text="ม่วงไซเบอร์"/>
+            </StackPanel>
+          </Button>
+
+          <Button x:Name="BtnThemeEmerald" Style="{StaticResource PillBtn}" Margin="4,2,0,0" Click="BtnThemeEmerald_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="12" Height="12" CornerRadius="6" Background="#081813" BorderBrush="#34D399" BorderThickness="1" Margin="0,0,6,0"/>
+              <TextBlock Text="เขียวเข้ม"/>
+            </StackPanel>
+          </Button>
+        </UniformGrid>
+
+        <!-- Opacity Slider -->
+        <Grid Margin="0,0,0,6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="128"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="42"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="ความโปร่งใสพื้นหลัง" FontSize="12" Foreground="#CBD5E1" VerticalAlignment="Center"/>
+          <Slider x:Name="SliderOpacity" Grid.Column="1" Minimum="25" Maximum="100" TickFrequency="5"
+                  IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="SliderOpacity_ValueChanged"/>
+          <TextBlock x:Name="TxtOpacityVal" Grid.Column="2" Text="86%" FontFamily="Consolas" FontSize="12"
+                     Foreground="#F8FAFC" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        </Grid>
+
+        <!-- Scale Slider -->
+        <Grid Margin="0,0,0,8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="128"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="42"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="ขนาดสเกล Overlay" FontSize="12" Foreground="#CBD5E1" VerticalAlignment="Center"/>
+          <Slider x:Name="SliderScale" Grid.Column="1" Minimum="70" Maximum="140" TickFrequency="5"
+                  IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="SliderScale_ValueChanged"/>
+          <TextBlock x:Name="TxtScaleVal" Grid.Column="2" Text="100%" FontFamily="Consolas" FontSize="12"
+                     Foreground="#F8FAFC" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        </Grid>
+
+        <!-- Corner Radius -->
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="128"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="ความโค้งขอบมุม" FontSize="12" Foreground="#CBD5E1" VerticalAlignment="Center"/>
+          <UniformGrid Grid.Column="1" Columns="3">
+            <Button x:Name="BtnCorner0" Style="{StaticResource PillBtn}" Content="เหลี่ยม (0)" Padding="6,4" Margin="0,0,4,0" Click="BtnCorner0_Click"/>
+            <Button x:Name="BtnCorner4" Style="{StaticResource PillBtn}" Content="ปกติ (4)" Padding="6,4" Margin="2,0,2,0" Click="BtnCorner4_Click"/>
+            <Button x:Name="BtnCorner10" Style="{StaticResource PillBtn}" Content="โค้งมน (10)" Padding="6,4" Margin="4,0,0,0" Click="BtnCorner10_Click"/>
+          </UniformGrid>
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- 2. Position & Drag -->
+    <Border Background="{StaticResource PanelBg}" BorderBrush="{StaticResource PanelBorder}"
+            BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+      <StackPanel>
+        <TextBlock Text="ตำแหน่ง &amp; การลากย้าย (Position)" FontSize="12" FontWeight="SemiBold"
+                   Foreground="#818CF8" Margin="0,0,0,8"/>
+
+        <UniformGrid Columns="4" Margin="0,0,0,8">
+          <Button Style="{StaticResource PillBtn}" Content="ชิดซ้ายบน" Padding="6,5" Margin="0,0,4,0" Click="BtnPosTopLeft_Click"/>
+          <Button Style="{StaticResource PillBtn}" Content="ชิดขวาบน" Padding="6,5" Margin="2,0,2,0" Click="BtnPosTopRight_Click"/>
+          <Button Style="{StaticResource PillBtn}" Content="ชิดซ้ายล่าง" Padding="6,5" Margin="2,0,2,0" Click="BtnPosBottomLeft_Click"/>
+          <Button Style="{StaticResource PillBtn}" Content="ชิดขวาล่าง" Padding="6,5" Margin="4,0,0,0" Click="BtnPosBottomRight_Click"/>
+        </UniformGrid>
+
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <CheckBox x:Name="ChkEdgeSnap" Style="{StaticResource DarkCheck}"
+                    Content="แม่เหล็กดูดชิดขอบจอเวลาลาก"
+                    Checked="OptionChanged" Unchecked="OptionChanged"/>
+          <Button Grid.Column="1" Style="{StaticResource PillBtn}" Content="ปลดล็อกลากย้าย (F10)"
+                  Padding="10,4" Click="BtnToggleMoveMode_Click"/>
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <!-- 3. Module Visibility -->
+    <Border Background="{StaticResource PanelBg}" BorderBrush="{StaticResource PanelBorder}"
+            BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
+      <StackPanel>
+        <TextBlock Text="เลือกแสดง / ซ่อนข้อมูลบน Overlay" FontSize="12" FontWeight="SemiBold"
+                   Foreground="#2DD4BF" Margin="0,0,0,6"/>
+
+        <UniformGrid Columns="2">
+          <CheckBox x:Name="ChkShowFps" Style="{StaticResource DarkCheck}" Content="FPS &amp; Frametime" Checked="OptionChanged" Unchecked="OptionChanged"/>
+          <CheckBox x:Name="ChkShowGraph" Style="{StaticResource DarkCheck}" Content="กราฟ Frametime" Checked="OptionChanged" Unchecked="OptionChanged"/>
+          <CheckBox x:Name="ChkShowGpu" Style="{StaticResource DarkCheck}" Content="การ์ดจอ (GPU)" Checked="OptionChanged" Unchecked="OptionChanged"/>
+          <CheckBox x:Name="ChkShowMem" Style="{StaticResource DarkCheck}" Content="RAM / VRAM / Disk" Checked="OptionChanged" Unchecked="OptionChanged"/>
+          <CheckBox x:Name="ChkShowPerCore" Style="{StaticResource DarkCheck}" Content="CPU แยกทุกคอร์" Checked="OptionChanged" Unchecked="OptionChanged"/>
+          <CheckBox x:Name="ChkShowFooter" Style="{StaticResource DarkCheck}" Content="แถบคำแนะนำด้านล่าง" Checked="OptionChanged" Unchecked="OptionChanged"/>
+        </UniformGrid>
+      </StackPanel>
+    </Border>
+
+    <!-- 4. Performance & Behavior -->
+    <Border Background="{StaticResource PanelBg}" BorderBrush="{StaticResource PanelBorder}"
+            BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+      <StackPanel>
+        <TextBlock Text="ประสิทธิภาพ &amp; พฤติกรรม (Performance)" FontSize="12" FontWeight="SemiBold"
+                   Foreground="#FB923C" Margin="0,0,0,8"/>
+
+        <Grid Margin="0,0,0,6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="128"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="ความถี่อัปเดตค่า" FontSize="12" Foreground="#CBD5E1" VerticalAlignment="Center"/>
+          <UniformGrid Grid.Column="1" Columns="3">
+            <Button x:Name="BtnPoll250" Style="{StaticResource PillBtn}" Content="250 ms" Padding="6,4" Margin="0,0,4,0" Click="BtnPoll250_Click"/>
+            <Button x:Name="BtnPoll500" Style="{StaticResource PillBtn}" Content="500 ms" Padding="6,4" Margin="2,0,2,0" Click="BtnPoll500_Click"/>
+            <Button x:Name="BtnPoll1000" Style="{StaticResource PillBtn}" Content="1000 ms" Padding="6,4" Margin="4,0,0,0" Click="BtnPoll1000_Click"/>
+          </UniformGrid>
+        </Grid>
+
+        <CheckBox x:Name="ChkThermalColors" Style="{StaticResource DarkCheck}"
+                  Content="เปลี่ยนสีเตือนความร้อนอัตโนมัติ (≥75°C ส้ม · ≥85°C แดง)"
+                  Checked="OptionChanged" Unchecked="OptionChanged"/>
+        <CheckBox x:Name="ChkAutoStart" Style="{StaticResource DarkCheck}"
+                  Content="เปิด PerfHud อัตโนมัติพร้อม Windows"
+                  Checked="ChkAutoStart_Changed" Unchecked="ChkAutoStart_Changed"/>
+      </StackPanel>
+    </Border>
+
+    <!-- Bottom Action Row -->
+    <Grid>
+      <Button Style="{StaticResource PillBtn}" Content="รีเซ็ตค่าเริ่มต้น" HorizontalAlignment="Left"
+              Padding="12,6" Click="BtnReset_Click"/>
+      <Button Style="{StaticResource PillBtn}" Content="ปิดหน้าต่าง" HorizontalAlignment="Right"
+              Background="#0EA5E9" BorderBrush="#38BDF8" Foreground="#FFFFFF" FontWeight="SemiBold"
+              Padding="18,6" Click="BtnClose_Click"/>
+    </Grid>
+
+  </StackPanel>
+</Window>

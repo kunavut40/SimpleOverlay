@@ -1,0 +1,22 @@
+# Build outputs
+bin/
+obj/
+Release/
+App/
+dist/
+
+# Runtime / user local files
+perfhud_settings.json
+perfhud_error.log
+perfhud_diag.txt
+
+# Experimental icon drafts (excluded from beta)
+sprites/
+
+# IDE & OS files
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+.DS_Store
