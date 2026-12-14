@@ -213,13 +213,15 @@
 
         <Grid Margin="0,6,0,0">
           <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="125"/>
+            <ColumnDefinition Width="92"/>
             <ColumnDefinition Width="*"/>
           </Grid.ColumnDefinitions>
           <TextBlock Text="เลือกตัวละคร" FontSize="12" Foreground="#CBD5E1" VerticalAlignment="Center"/>
           <UniformGrid Grid.Column="1" Columns="2">
-            <Button x:Name="BtnCharPsyduck" Style="{StaticResource PillBtn}" Content="เป็ดน้อยคริสต์มาส" Margin="0,0,4,0" Click="BtnCharPsyduck_Click"/>
-            <Button x:Name="BtnCharGreymon" Style="{StaticResource PillBtn}" Content="ไดโนเสาร์ (Greymon)" Margin="4,0,0,0" Click="BtnCharGreymon_Click"/>
+            <Button x:Name="BtnCharPsyduck" Style="{StaticResource PillBtn}" Content="เป็ดคริสต์มาส" Margin="0,0,4,4" Click="BtnCharPsyduck_Click"/>
+            <Button x:Name="BtnCharGreymon" Style="{StaticResource PillBtn}" Content="Greymon" Margin="4,0,0,4" Click="BtnCharGreymon_Click"/>
+            <Button x:Name="BtnCharCubone" Style="{StaticResource PillBtn}" Content="Cubone (สะดุดล้ม)" Margin="0,4,4,0" Click="BtnCharCubone_Click"/>
+            <Button x:Name="BtnCharSnorlax" Style="{StaticResource PillBtn}" Content="Snorlax (กลิ้ง/กรน)" Margin="4,4,0,0" Click="BtnCharSnorlax_Click"/>
           </UniformGrid>
         </Grid>
       </StackPanel>

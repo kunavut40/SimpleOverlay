@@ -54,36 +54,41 @@ public partial class MainWindow : Window
     private DispatcherTimer? _topmostTimer;
     private DispatcherTimer? _charAnimTimer;
     private readonly Dictionary<OverlayCharacter, ImageSource[]> _characterFrames = new();
-    private OverlayCharacter? _loadedCharacter;
 
     private enum CharacterAnimPhase
     {
         RunningIn,
         PlayingSequence,
-        IdleHold,
         RunningOut,
-        CooldownWait
+        Finished
     }
 
-    private CharacterAnimPhase _charPhase = CharacterAnimPhase.RunningIn;
+    private CharacterAnimPhase _charPhase = CharacterAnimPhase.Finished;
+    private bool _charReverse;
+    private bool _hasTriggeredStartupChar;
     private double _charX;
-    private int _charSeqIndex;
+    private int _charSeqPos;
     private int _charRunStep;
-    private double _charPhaseElapsedMs;
     private double _charFrameElapsedMs;
     private UpdateCheckResult? _latestUpdateResult;
     private HudSettings _settings = new();
 
     private static readonly int[] CharacterFrameDurationsMs =
     {
-        120, 110, 120, 160,
-        120, 160, 130, 130,
-        120, 160, 120, 130,
-        160, 120, 120, 180
+        120, 110, 120, 150,
+        140, 160, 140, 140,
+        140, 160, 150, 150,
+        160, 140, 130, 160
     };
 
     private static readonly int[] PsyduckRunFrames = { 2, 3, 1, 9 };
     private static readonly int[] GreymonRunFrames = { 7, 8, 3, 10 };
+    private static readonly int[] CuboneRunFrames = { 1, 2 };
+    private static readonly int[] SnorlaxRollFrames = { 0, 1, 2 };
+
+    private static readonly int[] Full16Sequence = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
+    private static readonly int[] CuboneTripSequence = { 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
+    private static readonly int[] SnorlaxWakeSleepSequence = { 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
 
     private readonly Dictionary<int, CoreTileVisual> _coreVisuals = new();
     private bool _isVisible = true;
@@ -140,7 +145,7 @@ public partial class MainWindow : Window
             _settings.Theme = t;
             ApplyAllSettings(reposition: false);
             _settingsWindow?.SyncFromSettings();
-            TriggerCharacterRunFromRight();
+            TriggerCharacterRun(reverse: true);
         });
         _tray.CornerChanged += c => Dispatcher.BeginInvoke(() => SnapToCorner(c));
         _tray.ScaleChanged += s => Dispatcher.BeginInvoke(() =>
@@ -176,6 +181,12 @@ public partial class MainWindow : Window
         ApplyAllSettings(reposition: false);
         UpdateLayout();
 
+        if (_settings.ShowBottomCharacter && !_hasTriggeredStartupChar)
+        {
+            _hasTriggeredStartupChar = true;
+            TriggerCharacterRun(reverse: false);
+        }
+
         if (_settings.UseCustomPosition)
         {
             Left = _settings.Left;
@@ -200,6 +211,8 @@ public partial class MainWindow : Window
         {
             LoadCharacterSpritesheet(OverlayCharacter.PsyduckXmas, "pack://application:,,,/Assets/psyduck_xmas_4x4.png");
             LoadCharacterSpritesheet(OverlayCharacter.Greymon, "pack://application:,,,/Assets/greymon_4x4.png");
+            LoadCharacterSpritesheet(OverlayCharacter.Cubone, "pack://application:,,,/Assets/cubone_4x4.png");
+            LoadCharacterSpritesheet(OverlayCharacter.SnorlaxXmas, "pack://application:,,,/Assets/snorlax_xmas_4x4.png");
 
             _charAnimTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
             _charAnimTimer.Tick += (_, _) => StepBottomCharacterAnimation();
@@ -233,7 +246,36 @@ public partial class MainWindow : Window
         _characterFrames[character] = frames;
     }
 
-    public void TriggerCharacterRunFromRight()
+    private static int[] GetRunFrames(OverlayCharacter ch) => ch switch
+    {
+        OverlayCharacter.Greymon => GreymonRunFrames,
+        OverlayCharacter.Cubone => CuboneRunFrames,
+        OverlayCharacter.SnorlaxXmas => SnorlaxRollFrames,
+        _ => PsyduckRunFrames
+    };
+
+    private static int[] GetSequenceFrames(OverlayCharacter ch) => ch switch
+    {
+        OverlayCharacter.Cubone => CuboneTripSequence,
+        OverlayCharacter.SnorlaxXmas => SnorlaxWakeSleepSequence,
+        _ => Full16Sequence
+    };
+
+    private static double GetMoveSpeed(OverlayCharacter ch) => ch switch
+    {
+        OverlayCharacter.SnorlaxXmas => 5.4,
+        OverlayCharacter.Cubone => 3.7,
+        _ => 3.3
+    };
+
+    private static int GetRunFrameIntervalMs(OverlayCharacter ch) => ch switch
+    {
+        OverlayCharacter.SnorlaxXmas => 70,
+        OverlayCharacter.Cubone => 100,
+        _ => 110
+    };
+
+    public void TriggerCharacterRun(bool reverse)
     {
         if (!_settings.ShowBottomCharacter || _charAnimTimer == null)
             return;
@@ -241,18 +283,51 @@ public partial class MainWindow : Window
         if (!_characterFrames.TryGetValue(_settings.SelectedCharacter, out var frames) || frames.Length == 0)
             return;
 
-        _loadedCharacter = _settings.SelectedCharacter;
         double stageW = CharacterStageCanvas.ActualWidth > 40 ? CharacterStageCanvas.ActualWidth : 240;
-        _charX = stageW + 6;
-        _charPhase = CharacterAnimPhase.RunningIn;
-        _charSeqIndex = 0;
-        _charRunStep = 0;
-        _charPhaseElapsedMs = 0;
-        _charFrameElapsedMs = 0;
+        double spriteW = ImgRunnerCharacter.Width > 0 ? ImgRunnerCharacter.Width : 62.0;
+        var runFrames = GetRunFrames(_settings.SelectedCharacter);
 
-        Canvas.SetLeft(ImgRunnerCharacter, _charX);
-        var runFrames = _settings.SelectedCharacter == OverlayCharacter.Greymon ? GreymonRunFrames : PsyduckRunFrames;
-        ImgRunnerCharacter.Source = frames[runFrames[0]];
+        ImgRunnerCharacter.Visibility = Visibility.Visible;
+
+        if (reverse)
+        {
+            // Reverse run (theme change / app update): run back toward the right side it originally came from
+            _charReverse = true;
+            CharacterFlipTransform.ScaleX = -1;
+
+            if (_charPhase == CharacterAnimPhase.Finished)
+            {
+                // Already left the scene on the left: run back in from the left, play animation, then exit right
+                _charX = -spriteW - 8;
+                _charPhase = CharacterAnimPhase.RunningIn;
+                _charSeqPos = 0;
+                _charRunStep = 0;
+                _charFrameElapsedMs = 0;
+                Canvas.SetLeft(ImgRunnerCharacter, _charX);
+                ImgRunnerCharacter.Source = frames[runFrames[0]];
+            }
+            else
+            {
+                // Currently visible on screen: turn around immediately and run back out toward the right side
+                _charPhase = CharacterAnimPhase.RunningOut;
+                _charRunStep = 0;
+                _charFrameElapsedMs = 0;
+                ImgRunnerCharacter.Source = frames[runFrames[0]];
+            }
+        }
+        else
+        {
+            // Normal entrance: run in from the right -> play animation -> immediately exit left and stay hidden
+            _charReverse = false;
+            CharacterFlipTransform.ScaleX = 1;
+            _charX = stageW + 6;
+            _charPhase = CharacterAnimPhase.RunningIn;
+            _charSeqPos = 0;
+            _charRunStep = 0;
+            _charFrameElapsedMs = 0;
+            Canvas.SetLeft(ImgRunnerCharacter, _charX);
+            ImgRunnerCharacter.Source = frames[runFrames[0]];
+        }
 
         if (!_charAnimTimer.IsEnabled)
             _charAnimTimer.Start();
@@ -260,15 +335,9 @@ public partial class MainWindow : Window
 
     private void StepBottomCharacterAnimation()
     {
-        if (!_settings.ShowBottomCharacter || !_isVisible || _charAnimTimer == null)
+        if (!_settings.ShowBottomCharacter || _charAnimTimer == null)
         {
             _charAnimTimer?.Stop();
-            return;
-        }
-
-        if (_loadedCharacter != _settings.SelectedCharacter)
-        {
-            TriggerCharacterRunFromRight();
             return;
         }
 
@@ -279,84 +348,80 @@ public partial class MainWindow : Window
         double spriteW = ImgRunnerCharacter.Width > 0 ? ImgRunnerCharacter.Width : 62.0;
         double stageW = CharacterStageCanvas.ActualWidth > 40 ? CharacterStageCanvas.ActualWidth : 240;
         double targetX = Math.Max(6, (stageW - spriteW) * 0.5);
-        var runFrames = _settings.SelectedCharacter == OverlayCharacter.Greymon ? GreymonRunFrames : PsyduckRunFrames;
+        var runFrames = GetRunFrames(_settings.SelectedCharacter);
+        var seqFrames = GetSequenceFrames(_settings.SelectedCharacter);
+        double speed = GetMoveSpeed(_settings.SelectedCharacter);
+        int runInterval = GetRunFrameIntervalMs(_settings.SelectedCharacter);
 
         switch (_charPhase)
         {
             case CharacterAnimPhase.RunningIn:
-                _charX -= 3.2;
+                _charX += _charReverse ? speed : -speed;
                 _charFrameElapsedMs += dtMs;
-                if (_charFrameElapsedMs >= 110)
+                if (_charFrameElapsedMs >= runInterval)
                 {
                     _charFrameElapsedMs = 0;
                     _charRunStep = (_charRunStep + 1) % runFrames.Length;
                     ImgRunnerCharacter.Source = frames[runFrames[_charRunStep]];
                 }
-                if (_charX <= targetX)
+
+                bool reachedTarget = _charReverse ? (_charX >= targetX) : (_charX <= targetX);
+                if (reachedTarget)
                 {
                     _charX = targetX;
                     _charPhase = CharacterAnimPhase.PlayingSequence;
-                    _charSeqIndex = 0;
+                    _charSeqPos = 0;
                     _charFrameElapsedMs = 0;
-                    ImgRunnerCharacter.Source = frames[0];
+                    ImgRunnerCharacter.Source = frames[seqFrames[0]];
                 }
                 Canvas.SetLeft(ImgRunnerCharacter, _charX);
                 break;
 
             case CharacterAnimPhase.PlayingSequence:
                 _charFrameElapsedMs += dtMs;
-                if (_charFrameElapsedMs >= CharacterFrameDurationsMs[_charSeqIndex])
+                int curFrameIdx = seqFrames[_charSeqPos];
+                if (_charFrameElapsedMs >= CharacterFrameDurationsMs[curFrameIdx])
                 {
                     _charFrameElapsedMs = 0;
-                    _charSeqIndex++;
-                    if (_charSeqIndex >= frames.Length)
+                    _charSeqPos++;
+                    if (_charSeqPos >= seqFrames.Length)
                     {
-                        _charSeqIndex = 0;
-                        _charPhase = CharacterAnimPhase.IdleHold;
-                        _charPhaseElapsedMs = 0;
-                        ImgRunnerCharacter.Source = frames[0];
+                        // Immediately run out of the scene without pausing
+                        _charPhase = CharacterAnimPhase.RunningOut;
+                        _charRunStep = 0;
+                        ImgRunnerCharacter.Source = frames[runFrames[0]];
                     }
                     else
                     {
-                        ImgRunnerCharacter.Source = frames[_charSeqIndex];
+                        ImgRunnerCharacter.Source = frames[seqFrames[_charSeqPos]];
                     }
-                }
-                break;
-
-            case CharacterAnimPhase.IdleHold:
-                _charPhaseElapsedMs += dtMs;
-                if (_charPhaseElapsedMs >= 4200)
-                {
-                    _charPhase = CharacterAnimPhase.RunningOut;
-                    _charRunStep = 0;
-                    _charFrameElapsedMs = 0;
                 }
                 break;
 
             case CharacterAnimPhase.RunningOut:
-                _charX -= 3.4;
+                double exitSpeed = speed + 0.4;
+                _charX += _charReverse ? exitSpeed : -exitSpeed;
                 _charFrameElapsedMs += dtMs;
-                if (_charFrameElapsedMs >= 110)
+                if (_charFrameElapsedMs >= runInterval)
                 {
                     _charFrameElapsedMs = 0;
                     _charRunStep = (_charRunStep + 1) % runFrames.Length;
                     ImgRunnerCharacter.Source = frames[runFrames[_charRunStep]];
                 }
-                if (_charX <= -spriteW - 8)
+
+                bool exitedStage = _charReverse ? (_charX >= stageW + 10) : (_charX <= -spriteW - 10);
+                if (exitedStage)
                 {
-                    _charX = -spriteW - 8;
-                    _charPhase = CharacterAnimPhase.CooldownWait;
-                    _charPhaseElapsedMs = 0;
+                    _charPhase = CharacterAnimPhase.Finished;
+                    ImgRunnerCharacter.Visibility = Visibility.Collapsed;
+                    _charAnimTimer.Stop();
                 }
                 Canvas.SetLeft(ImgRunnerCharacter, _charX);
                 break;
 
-            case CharacterAnimPhase.CooldownWait:
-                _charPhaseElapsedMs += dtMs;
-                if (_charPhaseElapsedMs >= 1800)
-                {
-                    TriggerCharacterRunFromRight();
-                }
+            case CharacterAnimPhase.Finished:
+                ImgRunnerCharacter.Visibility = Visibility.Collapsed;
+                _charAnimTimer.Stop();
                 break;
         }
     }
@@ -379,6 +444,7 @@ public partial class MainWindow : Window
                 {
                     TxtStatusHint.Text = $"กำลังอัปเดต {res.LatestVersion}...";
                     _tray?.ShowBalloon("SimpleOverlay Auto-Update", $"พบเวอร์ชันใหม่ {res.LatestVersion} กำลังดาวน์โหลดและอัปเดตอัตโนมัติ...");
+                    TriggerCharacterRun(reverse: true);
                 });
 
                 var (ok, _) = await UpdateService.DownloadAndApplyUpdateAsync(res, _coordinator?.IsElevated == true);
@@ -397,6 +463,7 @@ public partial class MainWindow : Window
                 {
                     TxtStatusHint.Text = $"มีอัปเดต {res.LatestVersion} (F8)";
                     _tray?.ShowBalloon("พบเวอร์ชันใหม่ของ SimpleOverlay!", $"เวอร์ชัน {res.LatestVersion} พร้อมให้ดาวน์โหลดแล้ว กด F8 เพื่ออัปเดตได้เลย");
+                    TriggerCharacterRun(reverse: true);
                 });
             }
         }
@@ -438,14 +505,13 @@ public partial class MainWindow : Window
             onSnapCorner: SnapToCorner,
             onToggleMoveMode: ToggleMoveMode,
             onResetDefaults: ResetToDefaults,
-            onTriggerCharacterAnim: TriggerCharacterRunFromRight,
+            onTriggerCharacterAnim: TriggerCharacterRun,
             onInstallUpdate: ApplyUpdateFromSettingsAsync,
             initialUpdateResult: _latestUpdateResult);
 
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.Show();
         _settingsWindow.Activate();
-        TriggerCharacterRunFromRight();
     }
 
     private async Task<(bool Ok, string Message)> ApplyUpdateFromSettingsAsync(UpdateCheckResult release, IProgress<string> progress)
@@ -518,16 +584,11 @@ public partial class MainWindow : Window
         SectionFooter.Visibility = (_settings.ShowFooterHint || _isMoveMode) ? Visibility.Visible : Visibility.Collapsed;
         CharacterStageCanvas.Visibility = _settings.ShowBottomCharacter ? Visibility.Visible : Visibility.Collapsed;
 
-        if (_settings.ShowBottomCharacter && _isVisible)
-        {
-            if (_charAnimTimer != null && (!_charAnimTimer.IsEnabled || _loadedCharacter != _settings.SelectedCharacter))
-            {
-                TriggerCharacterRunFromRight();
-            }
-        }
-        else
+        if (!_settings.ShowBottomCharacter)
         {
             _charAnimTimer?.Stop();
+            _charPhase = CharacterAnimPhase.Finished;
+            ImgRunnerCharacter.Visibility = Visibility.Collapsed;
         }
 
         DivAfterFps.Visibility = (_settings.ShowGpuSection || _settings.ShowMemorySection) ? Visibility.Visible : Visibility.Collapsed;
@@ -1105,7 +1166,6 @@ public partial class MainWindow : Window
             Show();
             var hwnd = new WindowInteropHelper(this).Handle;
             SetWindowPos(hwnd, HwndTopMost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate | SwpShowWindow);
-            TriggerCharacterRunFromRight();
         }
         else
         {
@@ -1138,7 +1198,6 @@ public partial class MainWindow : Window
             TxtFooterHint.SetResourceReference(TextBlock.ForegroundProperty, "AccentBlue");
             Activate();
             Focus();
-            TriggerCharacterRunFromRight();
         }
         else
         {

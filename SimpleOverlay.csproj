@@ -13,7 +13,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>SimpleOverlay</AssemblyName>
     <RootNamespace>SimpleOverlay</RootNamespace>
-    <Version>1.2.1</Version>
+    <Version>1.3.0</Version>
     <Product>SimpleOverlay</Product>
     <PublishSingleFile>false</PublishSingleFile>
   </PropertyGroup>
@@ -22,6 +22,8 @@
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\psyduck_xmas_4x4.png" />
     <Resource Include="Assets\greymon_4x4.png" />
+    <Resource Include="Assets\cubone_4x4.png" />
+    <Resource Include="Assets\snorlax_xmas_4x4.png" />
   </ItemGroup>
 
   <ItemGroup>

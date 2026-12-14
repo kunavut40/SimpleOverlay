@@ -11,7 +11,7 @@ public partial class SettingsWindow : Window
     private readonly Action<OverlayCorner> _onSnapCorner;
     private readonly Action _onToggleMoveMode;
     private readonly Action _onResetDefaults;
-    private readonly Action _onTriggerCharacterAnim;
+    private readonly Action<bool> _onTriggerCharacterAnim;
     private readonly Func<UpdateCheckResult, IProgress<string>, Task<(bool Ok, string Message)>> _onInstallUpdate;
 
     private UpdateCheckResult? _pendingRelease;
@@ -31,7 +31,7 @@ public partial class SettingsWindow : Window
         Action<OverlayCorner> onSnapCorner,
         Action onToggleMoveMode,
         Action onResetDefaults,
-        Action onTriggerCharacterAnim,
+        Action<bool> onTriggerCharacterAnim,
         Func<UpdateCheckResult, IProgress<string>, Task<(bool Ok, string Message)>> onInstallUpdate,
         UpdateCheckResult? initialUpdateResult = null)
     {
@@ -111,6 +111,8 @@ public partial class SettingsWindow : Window
 
         SetActive(BtnCharPsyduck, _settings.SelectedCharacter == OverlayCharacter.PsyduckXmas);
         SetActive(BtnCharGreymon, _settings.SelectedCharacter == OverlayCharacter.Greymon);
+        SetActive(BtnCharCubone, _settings.SelectedCharacter == OverlayCharacter.Cubone);
+        SetActive(BtnCharSnorlax, _settings.SelectedCharacter == OverlayCharacter.SnorlaxXmas);
     }
 
     private static void SetActive(System.Windows.Controls.Button btn, bool active)
@@ -119,20 +121,20 @@ public partial class SettingsWindow : Window
         btn.BorderBrush = active ? ActiveBorder : InactiveBorder;
     }
 
-    private void ApplyAndNotify(bool animateCharacter = false)
+    private void ApplyAndNotify(bool animateCharacter = false, bool reverseDirection = false)
     {
         if (_loading || !IsInitialized) return;
         RefreshHighlights();
         _onSettingsChanged();
-        if (animateCharacter) _onTriggerCharacterAnim();
+        if (animateCharacter) _onTriggerCharacterAnim(reverseDirection);
     }
 
-    private void BtnThemeBlack_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Black; ApplyAndNotify(true); }
-    private void BtnThemeGray_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Gray; ApplyAndNotify(true); }
-    private void BtnThemeWhite_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.White; ApplyAndNotify(true); }
-    private void BtnThemeMidnight_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Midnight; ApplyAndNotify(true); }
-    private void BtnThemeCyber_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Cyber; ApplyAndNotify(true); }
-    private void BtnThemeEmerald_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Emerald; ApplyAndNotify(true); }
+    private void BtnThemeBlack_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Black; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeGray_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Gray; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeWhite_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.White; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeMidnight_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Midnight; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeCyber_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Cyber; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeEmerald_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Emerald; ApplyAndNotify(true, reverseDirection: true); }
 
     private void SliderOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -164,8 +166,10 @@ public partial class SettingsWindow : Window
     private void BtnPoll500_Click(object sender, RoutedEventArgs e) { _settings.PollingIntervalMs = 500; ApplyAndNotify(); }
     private void BtnPoll1000_Click(object sender, RoutedEventArgs e) { _settings.PollingIntervalMs = 1000; ApplyAndNotify(); }
 
-    private void BtnCharPsyduck_Click(object sender, RoutedEventArgs e) { _settings.SelectedCharacter = OverlayCharacter.PsyduckXmas; ApplyAndNotify(true); }
-    private void BtnCharGreymon_Click(object sender, RoutedEventArgs e) { _settings.SelectedCharacter = OverlayCharacter.Greymon; ApplyAndNotify(true); }
+    private void BtnCharPsyduck_Click(object sender, RoutedEventArgs e) { _settings.SelectedCharacter = OverlayCharacter.PsyduckXmas; ApplyAndNotify(true, reverseDirection: false); }
+    private void BtnCharGreymon_Click(object sender, RoutedEventArgs e) { _settings.SelectedCharacter = OverlayCharacter.Greymon; ApplyAndNotify(true, reverseDirection: false); }
+    private void BtnCharCubone_Click(object sender, RoutedEventArgs e) { _settings.SelectedCharacter = OverlayCharacter.Cubone; ApplyAndNotify(true, reverseDirection: false); }
+    private void BtnCharSnorlax_Click(object sender, RoutedEventArgs e) { _settings.SelectedCharacter = OverlayCharacter.SnorlaxXmas; ApplyAndNotify(true, reverseDirection: false); }
 
     private void OptionChanged(object sender, RoutedEventArgs e)
     {
@@ -211,6 +215,10 @@ public partial class SettingsWindow : Window
             var res = await UpdateService.CheckForUpdatesAsync();
             _pendingRelease = res;
             ApplyUpdateCheckUi(res);
+            if (res.Success && res.UpdateAvailable)
+            {
+                _onTriggerCharacterAnim(true);
+            }
         }
         finally
         {
@@ -251,6 +259,7 @@ public partial class SettingsWindow : Window
         _isUpdating = true;
         BtnCheckUpdate.IsEnabled = false;
         BtnInstallUpdate.IsEnabled = false;
+        _onTriggerCharacterAnim(true);
 
         var progress = new Progress<string>(msg =>
         {

@@ -17,7 +17,9 @@ public enum HudTheme
 public enum OverlayCharacter
 {
     PsyduckXmas,
-    Greymon
+    Greymon,
+    Cubone,
+    SnorlaxXmas
 }
 
 public sealed class HudSettings
