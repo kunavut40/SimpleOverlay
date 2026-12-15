@@ -6,6 +6,7 @@ namespace SimpleOverlay.Services;
 public enum OverlayCorner
 {
     TopLeft,
+    TopCenter,
     TopRight,
     BottomLeft,
     BottomRight
@@ -23,6 +24,7 @@ public sealed class TrayService : IDisposable
     public event Action? OpenSettingsRequested;
     public event Action? ToggleOverlayRequested;
     public event Action? ToggleMoveModeRequested;
+    public event Action<HudLayoutMode>? LayoutChanged;
     public event Action<HudTheme>? ThemeChanged;
     public event Action<OverlayCorner>? CornerChanged;
     public event Action<double>? ScaleChanged;
@@ -47,20 +49,28 @@ public sealed class TrayService : IDisposable
 
         menu.Items.Add(new WinForms.ToolStripSeparator());
 
-        var themeMenu = new WinForms.ToolStripMenuItem("ธีมสี (Theme)");
-        themeMenu.DropDownItems.Add("ดำ (Black)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Black));
-        themeMenu.DropDownItems.Add("เทา (Gray)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Gray));
+        var layoutMenu = new WinForms.ToolStripMenuItem("รูปแบบ (Layout)");
+        layoutMenu.DropDownItems.Add("1. Micro Pill (1 บรรทัด)", null, (_, _) => LayoutChanged?.Invoke(HudLayoutMode.MicroPill));
+        layoutMenu.DropDownItems.Add("2A. Compact HUD (การ์ดบาง)", null, (_, _) => LayoutChanged?.Invoke(HudLayoutMode.CompactHud));
+        layoutMenu.DropDownItems.Add("2B. Text-Only OSD (ไร้กรอบ)", null, (_, _) => LayoutChanged?.Invoke(HudLayoutMode.TextOnlyOsd));
+        menu.Items.Add(layoutMenu);
+
+        var themeMenu = new WinForms.ToolStripMenuItem("ธีมสี (7 ธีม)");
         themeMenu.DropDownItems.Add("ขาว (White)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.White));
-        themeMenu.DropDownItems.Add("น้ำเงินเข้ม (Midnight)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Midnight));
-        themeMenu.DropDownItems.Add("ม่วงไซเบอร์ (Cyber)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Cyber));
-        themeMenu.DropDownItems.Add("เขียวเข้ม (Emerald)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Emerald));
+        themeMenu.DropDownItems.Add("เทา (Gray)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Gray));
+        themeMenu.DropDownItems.Add("ดำ (Black)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Black));
+        themeMenu.DropDownItems.Add("น้ำเงินเข้ม (Navy)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Navy));
+        themeMenu.DropDownItems.Add("เขียวมรกต (Emerald)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Emerald));
+        themeMenu.DropDownItems.Add("แดงเข้ม (Crimson)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Crimson));
+        themeMenu.DropDownItems.Add("ทองอำพัน (Amber)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Amber));
         menu.Items.Add(themeMenu);
 
         var posMenu = new WinForms.ToolStripMenuItem("จัดชิดขอบจอ (Fit Edge)");
-        posMenu.DropDownItems.Add("ชิดมุมซ้ายบน (0,0)", null, (_, _) => CornerChanged?.Invoke(OverlayCorner.TopLeft));
-        posMenu.DropDownItems.Add("ชิดมุมขวาบน", null, (_, _) => CornerChanged?.Invoke(OverlayCorner.TopRight));
-        posMenu.DropDownItems.Add("ชิดมุมซ้ายล่าง", null, (_, _) => CornerChanged?.Invoke(OverlayCorner.BottomLeft));
-        posMenu.DropDownItems.Add("ชิดมุมขวาล่าง", null, (_, _) => CornerChanged?.Invoke(OverlayCorner.BottomRight));
+        posMenu.DropDownItems.Add("ชิดบนซ้าย (Top-Left)", null, (_, _) => CornerChanged?.Invoke(OverlayCorner.TopLeft));
+        posMenu.DropDownItems.Add("ชิดบนกลาง (Top-Center)", null, (_, _) => CornerChanged?.Invoke(OverlayCorner.TopCenter));
+        posMenu.DropDownItems.Add("ชิดบนขวา (Top-Right)", null, (_, _) => CornerChanged?.Invoke(OverlayCorner.TopRight));
+        posMenu.DropDownItems.Add("ชิดล่างซ้าย (Bottom-Left)", null, (_, _) => CornerChanged?.Invoke(OverlayCorner.BottomLeft));
+        posMenu.DropDownItems.Add("ชิดล่างขวา (Bottom-Right)", null, (_, _) => CornerChanged?.Invoke(OverlayCorner.BottomRight));
         menu.Items.Add(posMenu);
 
         var scaleMenu = new WinForms.ToolStripMenuItem("ขนาด Overlay");

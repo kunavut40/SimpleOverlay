@@ -4,14 +4,22 @@ using Microsoft.Win32;
 
 namespace SimpleOverlay.Services;
 
+public enum HudLayoutMode
+{
+    MicroPill,
+    CompactHud,
+    TextOnlyOsd
+}
+
 public enum HudTheme
 {
-    Black,
-    Gray,
-    White,
-    Midnight,
-    Cyber,
-    Emerald
+    Black = 0,
+    Gray = 1,
+    White = 2,
+    Navy = 3,
+    Emerald = 4,
+    Crimson = 5,
+    Amber = 6
 }
 
 public enum OverlayCharacter
@@ -24,6 +32,11 @@ public enum OverlayCharacter
 
 public sealed class HudSettings
 {
+    public int SettingsVersion { get; set; } = 2;
+
+    // Layout Preset
+    public HudLayoutMode LayoutMode { get; set; } = HudLayoutMode.CompactHud;
+
     // Position & Scale
     public bool UseCustomPosition { get; set; }
     public double Left { get; set; }
@@ -31,19 +44,21 @@ public sealed class HudSettings
     public OverlayCorner Corner { get; set; } = OverlayCorner.TopLeft;
     public double Scale { get; set; } = 1.0;
     public bool EdgeSnapEnabled { get; set; } = true;
+    public bool TopEdgeFit { get; set; } = true;
 
     // Appearance
     public HudTheme Theme { get; set; } = HudTheme.Black;
-    public double BackgroundOpacity { get; set; } = 0.86; // 0.25 .. 1.0
-    public double CornerRadius { get; set; } = 4.0;       // 0, 4, 10
+    public double BackgroundOpacity { get; set; } = 0.70; // 0.00 .. 0.95
+    public double CornerRadius { get; set; } = 12.0;      // 0, 6, 12
 
-    // Module Visibility
-    public bool ShowFpsSection { get; set; } = true;
+    // Minimal Module Visibility
     public bool ShowFrametimeGraph { get; set; } = true;
-    public bool ShowGpuSection { get; set; } = true;
+    public bool ShowCoresGraph { get; set; } = true;
+    public bool ShowPower { get; set; } = true;
+    public bool ShowClock { get; set; } = true;
     public bool ShowMemorySection { get; set; } = true;
-    public bool ShowPerCoreSection { get; set; } = true;
-    public bool ShowFooterHint { get; set; } = true;
+
+    // Animated Bottom Character (from GitHub SimpleOverlay)
     public bool ShowBottomCharacter { get; set; } = true;
     public OverlayCharacter SelectedCharacter { get; set; } = OverlayCharacter.PsyduckXmas;
 
@@ -73,6 +88,14 @@ public static class SettingsService
                 var s = JsonSerializer.Deserialize<HudSettings>(json);
                 if (s != null)
                 {
+                    if (s.SettingsVersion < 2)
+                    {
+                        s.LayoutMode = HudLayoutMode.CompactHud;
+                        s.BackgroundOpacity = 0.70;
+                        s.CornerRadius = 12.0;
+                        s.TopEdgeFit = true;
+                        s.SettingsVersion = 2;
+                    }
                     Sanitize(s);
                     return s;
                 }
@@ -101,8 +124,13 @@ public static class SettingsService
 
     private static void Sanitize(HudSettings s)
     {
+        if (!Enum.IsDefined(s.LayoutMode)) s.LayoutMode = HudLayoutMode.CompactHud;
+        if (!Enum.IsDefined(s.Theme)) s.Theme = HudTheme.Black;
+        if (!Enum.IsDefined(s.Corner)) s.Corner = OverlayCorner.TopLeft;
+        if (!Enum.IsDefined(s.SelectedCharacter)) s.SelectedCharacter = OverlayCharacter.PsyduckXmas;
+
         s.Scale = Math.Clamp(s.Scale, 0.70, 1.40);
-        s.BackgroundOpacity = Math.Clamp(s.BackgroundOpacity, 0.25, 1.00);
+        s.BackgroundOpacity = Math.Clamp(s.BackgroundOpacity, 0.0, 0.95);
         s.CornerRadius = Math.Clamp(s.CornerRadius, 0.0, 14.0);
         if (s.PollingIntervalMs != 250 && s.PollingIntervalMs != 500 && s.PollingIntervalMs != 1000)
             s.PollingIntervalMs = 500;

@@ -16,8 +16,6 @@ public partial class SettingsWindow : Window
 
     private UpdateCheckResult? _pendingRelease;
     private bool _isUpdating;
-
-    // Must start true so XAML Slider/CheckBox init events during InitializeComponent() are ignored
     private bool _loading = true;
 
     private static readonly SolidColorBrush ActiveBg = new(System.Windows.Media.Color.FromRgb(14, 165, 233));
@@ -66,14 +64,16 @@ public partial class SettingsWindow : Window
             SliderScale.Value = Math.Round(_settings.Scale * 100);
             TxtScaleVal.Text = $"{Math.Round(_settings.Scale * 100)}%";
 
+            ChkTopEdgeFit.IsChecked = _settings.TopEdgeFit;
             ChkEdgeSnap.IsChecked = _settings.EdgeSnapEnabled;
-            ChkShowFps.IsChecked = _settings.ShowFpsSection;
+
             ChkShowGraph.IsChecked = _settings.ShowFrametimeGraph;
-            ChkShowGpu.IsChecked = _settings.ShowGpuSection;
+            ChkShowCoresGraph.IsChecked = _settings.ShowCoresGraph;
+            ChkShowPower.IsChecked = _settings.ShowPower;
+            ChkShowClock.IsChecked = _settings.ShowClock;
             ChkShowMem.IsChecked = _settings.ShowMemorySection;
-            ChkShowPerCore.IsChecked = _settings.ShowPerCoreSection;
-            ChkShowFooter.IsChecked = _settings.ShowFooterHint;
             ChkShowCharacter.IsChecked = _settings.ShowBottomCharacter;
+
             ChkThermalColors.IsChecked = _settings.ThermalAlertColors;
             ChkAutoCheckUpd.IsChecked = _settings.AutoCheckUpdates;
             ChkAutoInstallUpd.IsChecked = _settings.AutoInstallUpdates;
@@ -94,16 +94,21 @@ public partial class SettingsWindow : Window
 
     private void RefreshHighlights()
     {
-        SetActive(BtnThemeBlack, _settings.Theme == HudTheme.Black);
-        SetActive(BtnThemeGray, _settings.Theme == HudTheme.Gray);
+        SetActive(BtnLayoutPill, _settings.LayoutMode == HudLayoutMode.MicroPill);
+        SetActive(BtnLayoutHud, _settings.LayoutMode == HudLayoutMode.CompactHud);
+        SetActive(BtnLayoutOsd, _settings.LayoutMode == HudLayoutMode.TextOnlyOsd);
+
         SetActive(BtnThemeWhite, _settings.Theme == HudTheme.White);
-        SetActive(BtnThemeMidnight, _settings.Theme == HudTheme.Midnight);
-        SetActive(BtnThemeCyber, _settings.Theme == HudTheme.Cyber);
+        SetActive(BtnThemeGray, _settings.Theme == HudTheme.Gray);
+        SetActive(BtnThemeBlack, _settings.Theme == HudTheme.Black);
+        SetActive(BtnThemeNavy, _settings.Theme == HudTheme.Navy);
         SetActive(BtnThemeEmerald, _settings.Theme == HudTheme.Emerald);
+        SetActive(BtnThemeCrimson, _settings.Theme == HudTheme.Crimson);
+        SetActive(BtnThemeAmber, _settings.Theme == HudTheme.Amber);
 
         SetActive(BtnCorner0, _settings.CornerRadius <= 1);
-        SetActive(BtnCorner4, _settings.CornerRadius > 1 && _settings.CornerRadius <= 6);
-        SetActive(BtnCorner10, _settings.CornerRadius > 6);
+        SetActive(BtnCorner6, _settings.CornerRadius > 1 && _settings.CornerRadius <= 8);
+        SetActive(BtnCorner12, _settings.CornerRadius > 8);
 
         SetActive(BtnPoll250, _settings.PollingIntervalMs == 250);
         SetActive(BtnPoll500, _settings.PollingIntervalMs == 500);
@@ -129,17 +134,24 @@ public partial class SettingsWindow : Window
         if (animateCharacter) _onTriggerCharacterAnim(reverseDirection);
     }
 
-    private void BtnThemeBlack_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Black; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeGray_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Gray; ApplyAndNotify(true, reverseDirection: true); }
+    // Layout Presets
+    private void BtnLayoutPill_Click(object sender, RoutedEventArgs e) { _settings.LayoutMode = HudLayoutMode.MicroPill; ApplyAndNotify(); }
+    private void BtnLayoutHud_Click(object sender, RoutedEventArgs e) { _settings.LayoutMode = HudLayoutMode.CompactHud; ApplyAndNotify(); }
+    private void BtnLayoutOsd_Click(object sender, RoutedEventArgs e) { _settings.LayoutMode = HudLayoutMode.TextOnlyOsd; ApplyAndNotify(); }
+
+    // 7 Themes
     private void BtnThemeWhite_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.White; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeMidnight_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Midnight; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeCyber_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Cyber; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeGray_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Gray; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeBlack_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Black; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeNavy_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Navy; ApplyAndNotify(true, reverseDirection: true); }
     private void BtnThemeEmerald_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Emerald; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeCrimson_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Crimson; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeAmber_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Amber; ApplyAndNotify(true, reverseDirection: true); }
 
     private void SliderOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_loading || !IsInitialized || TxtOpacityVal == null) return;
-        _settings.BackgroundOpacity = Math.Clamp(e.NewValue / 100.0, 0.25, 1.0);
+        _settings.BackgroundOpacity = Math.Clamp(e.NewValue / 100.0, 0.0, 0.95);
         TxtOpacityVal.Text = $"{Math.Round(e.NewValue)}%";
         ApplyAndNotify();
     }
@@ -153,10 +165,11 @@ public partial class SettingsWindow : Window
     }
 
     private void BtnCorner0_Click(object sender, RoutedEventArgs e) { _settings.CornerRadius = 0; ApplyAndNotify(); }
-    private void BtnCorner4_Click(object sender, RoutedEventArgs e) { _settings.CornerRadius = 4; ApplyAndNotify(); }
-    private void BtnCorner10_Click(object sender, RoutedEventArgs e) { _settings.CornerRadius = 10; ApplyAndNotify(); }
+    private void BtnCorner6_Click(object sender, RoutedEventArgs e) { _settings.CornerRadius = 6; ApplyAndNotify(); }
+    private void BtnCorner12_Click(object sender, RoutedEventArgs e) { _settings.CornerRadius = 12; ApplyAndNotify(); }
 
     private void BtnPosTopLeft_Click(object sender, RoutedEventArgs e) => _onSnapCorner(OverlayCorner.TopLeft);
+    private void BtnPosTopCenter_Click(object sender, RoutedEventArgs e) => _onSnapCorner(OverlayCorner.TopCenter);
     private void BtnPosTopRight_Click(object sender, RoutedEventArgs e) => _onSnapCorner(OverlayCorner.TopRight);
     private void BtnPosBottomLeft_Click(object sender, RoutedEventArgs e) => _onSnapCorner(OverlayCorner.BottomLeft);
     private void BtnPosBottomRight_Click(object sender, RoutedEventArgs e) => _onSnapCorner(OverlayCorner.BottomRight);
@@ -176,13 +189,13 @@ public partial class SettingsWindow : Window
         if (_loading || !IsInitialized) return;
         bool turnedOnChar = !_settings.ShowBottomCharacter && ChkShowCharacter.IsChecked == true;
 
+        _settings.TopEdgeFit = ChkTopEdgeFit.IsChecked == true;
         _settings.EdgeSnapEnabled = ChkEdgeSnap.IsChecked == true;
-        _settings.ShowFpsSection = ChkShowFps.IsChecked == true;
         _settings.ShowFrametimeGraph = ChkShowGraph.IsChecked == true;
-        _settings.ShowGpuSection = ChkShowGpu.IsChecked == true;
+        _settings.ShowCoresGraph = ChkShowCoresGraph.IsChecked == true;
+        _settings.ShowPower = ChkShowPower.IsChecked == true;
+        _settings.ShowClock = ChkShowClock.IsChecked == true;
         _settings.ShowMemorySection = ChkShowMem.IsChecked == true;
-        _settings.ShowPerCoreSection = ChkShowPerCore.IsChecked == true;
-        _settings.ShowFooterHint = ChkShowFooter.IsChecked == true;
         _settings.ShowBottomCharacter = ChkShowCharacter.IsChecked == true;
         _settings.ThermalAlertColors = ChkThermalColors.IsChecked == true;
         _settings.AutoCheckUpdates = ChkAutoCheckUpd.IsChecked == true;

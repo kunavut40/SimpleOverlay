@@ -15,6 +15,7 @@ simpleoverlay_diag.txt
 
 # Experimental icon drafts (excluded from beta)
 sprites/
+design-preview/
 
 # IDE & OS files
 .vs/
