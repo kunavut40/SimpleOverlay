@@ -50,14 +50,17 @@ public sealed class TrayService : IDisposable
         menu.Items.Add(new WinForms.ToolStripSeparator());
 
         var layoutMenu = new WinForms.ToolStripMenuItem("รูปแบบ (Layout)");
-        layoutMenu.DropDownItems.Add("1. Micro Pill (1 บรรทัด)", null, (_, _) => LayoutChanged?.Invoke(HudLayoutMode.MicroPill));
-        layoutMenu.DropDownItems.Add("2A. Compact HUD (การ์ดบาง)", null, (_, _) => LayoutChanged?.Invoke(HudLayoutMode.CompactHud));
-        layoutMenu.DropDownItems.Add("2B. Text-Only OSD (ไร้กรอบ)", null, (_, _) => LayoutChanged?.Invoke(HudLayoutMode.TextOnlyOsd));
+        layoutMenu.DropDownItems.Add("1. Micro Pill (แนวนอน 1 แถว)", null, (_, _) => LayoutChanged?.Invoke(HudLayoutMode.MicroPill));
+        layoutMenu.DropDownItems.Add("2. Compact OSD (แนวตั้งไร้พื้นหลัง)", null, (_, _) => LayoutChanged?.Invoke(HudLayoutMode.CompactHud));
         menu.Items.Add(layoutMenu);
 
-        var themeMenu = new WinForms.ToolStripMenuItem("ธีมสี (Theme)");
-        themeMenu.DropDownItems.Add("ดำ (Black)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Black));
-        themeMenu.DropDownItems.Add("ขาว (White)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.White));
+        var themeMenu = new WinForms.ToolStripMenuItem("สีตัวอักษร (Text Theme)");
+        themeMenu.DropDownItems.Add("สีต้นแบบ (Classic Multi)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Classic));
+        themeMenu.DropDownItems.Add("ส้ม MSI Afterburner", null, (_, _) => ThemeChanged?.Invoke(HudTheme.AfterburnerOrange));
+        themeMenu.DropDownItems.Add("ฟ้า RivaTuner (Cyan)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.RivaCyan));
+        themeMenu.DropDownItems.Add("เขียว FPS (Matrix Green)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.MatrixGreen));
+        themeMenu.DropDownItems.Add("เหลือง Fraps (Yellow)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.FrapsYellow));
+        themeMenu.DropDownItems.Add("ขาวล้วน (Pure White)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.PureWhite));
         menu.Items.Add(themeMenu);
 
         var posMenu = new WinForms.ToolStripMenuItem("จัดชิดขอบจอ (Fit Edge)");

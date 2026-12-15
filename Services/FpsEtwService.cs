@@ -11,6 +11,8 @@ public sealed class FpsMetrics
     public bool RequiresAdmin { get; init; }
     public string ProcessName { get; init; } = "";
     public double Fps { get; init; }
+    public bool HasFrameGen { get; init; }
+    public double FrameGenFps { get; init; }
     public double FrameTimeMs { get; init; }
     public double AvgFrameTimeMs { get; init; }
     public double Low1PercentFps { get; init; }
@@ -20,9 +22,9 @@ public sealed class FpsMetrics
 }
 
 /// <summary>
-/// Captures real per-frame Present events from Microsoft-Windows-DXGI via ETW
-/// (same kernel-safe, zero-injection principle as Intel PresentMon).
-/// Tracks the active foreground process automatically.
+/// Captures real per-frame Present events from Microsoft-Windows-DXGI (native/app FPS)
+/// and kernel display flips from Microsoft-Windows-DxgKrnl (DLSS FG / MFG / FSR FG / AFMF / LSFG output FPS)
+/// via ETW — zero DLL injection, anti-cheat safe.
 /// </summary>
 public sealed class FpsEtwService : IDisposable
 {
@@ -30,12 +32,20 @@ public sealed class FpsEtwService : IDisposable
     private static readonly Guid DxgKrnlProviderGuid = new("802EC45A-1E99-4B83-9920-87C98277BA9D");
     private const string SessionName = "SimpleOverlay_DXGI_FrameSession";
 
-    // DXGI PresentStart event IDs: 42 (Present_Start), 55 (PresentMultiplaneOverlay_Start)
-    // DXGI PresentStop event IDs:  43 (Present_Stop), 56 (PresentMultiplaneOverlay_Stop)
+    // DXGI Present events (Native / App-rendered FPS)
     private const int DxgiPresentStartId = 42;
     private const int DxgiPresentStopId = 43;
     private const int DxgiPresentMpoStartId = 55;
     private const int DxgiPresentMpoStopId = 56;
+
+    // DxgKrnl events (Kernel Flip & Display Hardware MMIOFlip for DLSS FG / FSR FG / AFMF / LSFG)
+    private const ulong DxgKrnlKeywords = 0x8000001UL; // Base (0x1) | Present (0x8000000)
+    private const int DxgKrnlMmioFlipId = 116;
+    private const int DxgKrnlFlipId = 168;
+    private const int DxgKrnlPresentId = 184;
+    private const int DxgKrnlFlipMpoId = 252;
+    private const int DxgKrnlMmioFlipMpoId = 259;
+    private const int DxgKrnlMmioFlipMpo3Id = 386;
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
@@ -45,16 +55,35 @@ public sealed class FpsEtwService : IDisposable
 
     private readonly int _ownPid = Environment.ProcessId;
     private readonly object _lock = new();
+
+    // Stream 1: Native App FPS (DXGI PresentStart)
     private readonly double[] _frameTimes = new double[160];
     private int _frameCount;
     private int _frameWriteIdx;
-
-    private int _trackedPid;
-    private string _trackedName = "";
     private double _lastPresentMs = -1;
     private double _lastPresentStartMs = -1;
     private double _smoothedLatencyMs;
     private DateTime _lastFrameUtc = DateTime.MinValue;
+    private DateTime _lastDxgiFrameUtc = DateTime.MinValue;
+
+    // Stream 2: Process-level Kernel Flips (DLSS FG / FSR 3 FG swapchain flips)
+    private readonly double[] _procFlipTimes = new double[160];
+    private int _procFlipCount;
+    private int _procFlipWriteIdx;
+    private double _lastProcFlipMs = -1;
+    private DateTime _lastProcFlipUtc = DateTime.MinValue;
+
+    // Stream 3: Hardware Display MMIO Flips (DLSS 3/4 MFG, AFMF, Lossless Scaling)
+    private readonly double[] _hwFlipTimes = new double[160];
+    private int _hwFlipCount;
+    private int _hwFlipWriteIdx;
+    private double _lastHwFlipMs = -1;
+    private DateTime _lastHwFlipUtc = DateTime.MinValue;
+
+    private int _trackedPid;
+    private string _trackedName = "";
+    private double _smoothedFgFps;
+    private int _fgConfirmCount;
     private DateTime _lastFgCheckUtc = DateTime.MinValue;
 
     private TraceEventSession? _session;
@@ -78,7 +107,6 @@ public sealed class FpsEtwService : IDisposable
                 return;
             }
 
-            // Clean up any stale session from a previous crash
             try
             {
                 using var existing = TraceEventSession.GetActiveSession(SessionName);
@@ -92,8 +120,7 @@ public sealed class FpsEtwService : IDisposable
             };
 
             _session.EnableProvider(DxgiProviderGuid, TraceEventLevel.Informational, 0x1);
-            // Also enable DxgKrnl Present events for OpenGL/Vulkan/D3D9 fallback
-            _session.EnableProvider(DxgKrnlProviderGuid, TraceEventLevel.Informational, 0x1);
+            _session.EnableProvider(DxgKrnlProviderGuid, TraceEventLevel.Informational, DxgKrnlKeywords);
 
             _etwThread = new Thread(RunEtwLoop)
             {
@@ -131,28 +158,56 @@ public sealed class FpsEtwService : IDisposable
     {
         if (_disposed) return;
 
+        bool isDxgi = data.ProviderGuid == DxgiProviderGuid;
+        bool isDxgKrnl = !isDxgi && data.ProviderGuid == DxgKrnlProviderGuid;
+        if (!isDxgi && !isDxgKrnl) return;
+
+        int id = (int)data.ID;
+        double nowMs = data.TimeStampRelativeMSec;
+
+        // Hardware display MMIO flips (fire in kernel/DWM/driver context across all FG methods)
+        if (isDxgKrnl && (id == DxgKrnlMmioFlipId || id == DxgKrnlMmioFlipMpoId || id == DxgKrnlMmioFlipMpo3Id))
+        {
+            lock (_lock)
+            {
+                if (_lastHwFlipMs >= 0)
+                {
+                    double dt = nowMs - _lastHwFlipMs;
+                    // Deduplicate simultaneous multi-plane flips (< 1.2ms) while supporting 500+ Hz
+                    if (dt >= 1.2 && dt < 1000.0)
+                    {
+                        _hwFlipTimes[_hwFlipWriteIdx] = dt;
+                        _hwFlipWriteIdx = (_hwFlipWriteIdx + 1) % _hwFlipTimes.Length;
+                        if (_hwFlipCount < _hwFlipTimes.Length) _hwFlipCount++;
+                        _lastHwFlipMs = nowMs;
+                        _lastHwFlipUtc = DateTime.UtcNow;
+                    }
+                    else if (dt >= 1000.0)
+                    {
+                        _lastHwFlipMs = nowMs;
+                    }
+                }
+                else
+                {
+                    _lastHwFlipMs = nowMs;
+                    _lastHwFlipUtc = DateTime.UtcNow;
+                }
+            }
+            return;
+        }
+
         int pid = data.ProcessID;
         if (pid <= 4 || pid == _ownPid) return;
 
-        bool isDxgi = data.ProviderGuid == DxgiProviderGuid;
-        int id = (int)data.ID;
+        bool isDxgiStart = isDxgi && (id == DxgiPresentStartId || id == DxgiPresentMpoStartId);
+        bool isDxgiStop = isDxgi && (id == DxgiPresentStopId || id == DxgiPresentMpoStopId);
+        bool isKernelPresent = isDxgKrnl && id == DxgKrnlPresentId;
+        bool isProcFlip = isDxgKrnl && (id == DxgKrnlFlipId || id == DxgKrnlFlipMpoId);
 
-        bool isStart = isDxgi && (id == DxgiPresentStartId || id == DxgiPresentMpoStartId);
-        bool isStop = isDxgi && (id == DxgiPresentStopId || id == DxgiPresentMpoStopId);
-
-        // DxgKrnl Present_Info fallback for non-DXGI apps (OpenGL/Vulkan)
-        if (!isDxgi && data.ProviderGuid == DxgKrnlProviderGuid && id == 184)
-        {
-            isStart = true;
-        }
-
-        if (!isStart && !isStop) return;
+        if (!isDxgiStart && !isDxgiStop && !isKernelPresent && !isProcFlip) return;
 
         int fgPid = GetCachedForegroundPid();
-        if (fgPid <= 4 || fgPid == _ownPid) return;
-        if (pid != fgPid) return;
-
-        double nowMs = data.TimeStampRelativeMSec;
+        if (fgPid <= 4 || fgPid == _ownPid || pid != fgPid) return;
 
         lock (_lock)
         {
@@ -164,9 +219,46 @@ public sealed class FpsEtwService : IDisposable
                 _lastPresentStartMs = -1;
                 _frameCount = 0;
                 _frameWriteIdx = 0;
+                _lastProcFlipMs = -1;
+                _procFlipCount = 0;
+                _procFlipWriteIdx = 0;
+                _smoothedFgFps = 0;
+                _fgConfirmCount = 0;
             }
 
-            if (isStart)
+            if (isProcFlip)
+            {
+                if (_lastProcFlipMs >= 0)
+                {
+                    double dt = nowMs - _lastProcFlipMs;
+                    if (dt >= 1.0 && dt < 1000.0)
+                    {
+                        _procFlipTimes[_procFlipWriteIdx] = dt;
+                        _procFlipWriteIdx = (_procFlipWriteIdx + 1) % _procFlipTimes.Length;
+                        if (_procFlipCount < _procFlipTimes.Length) _procFlipCount++;
+                        _lastProcFlipMs = nowMs;
+                        _lastProcFlipUtc = DateTime.UtcNow;
+                    }
+                    else if (dt >= 1000.0)
+                    {
+                        _lastProcFlipMs = nowMs;
+                    }
+                }
+                else
+                {
+                    _lastProcFlipMs = nowMs;
+                    _lastProcFlipUtc = DateTime.UtcNow;
+                }
+                return;
+            }
+
+            // Use DxgKrnl Present (184) ONLY as fallback for non-DXGI apps (OpenGL/Vulkan)
+            if (isKernelPresent && (DateTime.UtcNow - _lastDxgiFrameUtc).TotalSeconds < 1.5)
+            {
+                return;
+            }
+
+            if (isDxgiStart || isKernelPresent)
             {
                 if (_lastPresentMs >= 0)
                 {
@@ -181,13 +273,13 @@ public sealed class FpsEtwService : IDisposable
                 _lastPresentMs = nowMs;
                 _lastPresentStartMs = nowMs;
                 _lastFrameUtc = DateTime.UtcNow;
+                if (isDxgiStart) _lastDxgiFrameUtc = _lastFrameUtc;
             }
-            else if (isStop && _lastPresentStartMs >= 0)
+            else if (isDxgiStop && _lastPresentStartMs >= 0)
             {
                 double presentDur = nowMs - _lastPresentStartMs;
                 if (presentDur >= 0 && presentDur < 250.0)
                 {
-                    // Estimate render+present latency cleanly
                     double est = presentDur + (_frameCount > 0 ? GetLatestFrameTimeUnlocked() * 1.15 : 0);
                     _smoothedLatencyMs = _smoothedLatencyMs <= 0 ? est : (_smoothedLatencyMs * 0.8 + est * 0.2);
                 }
@@ -219,6 +311,20 @@ public sealed class FpsEtwService : IDisposable
         return _frameTimes[idx];
     }
 
+    private static double ComputeRecentFps(double[] ring, int count, int writeIdx, int window)
+    {
+        if (count < 4) return 0;
+        int n = Math.Min(count, window);
+        double sum = 0;
+        for (int i = 0; i < n; i++)
+        {
+            int idx = (writeIdx - 1 - i + ring.Length) % ring.Length;
+            sum += ring[idx];
+        }
+        double avg = sum / n;
+        return avg > 0.1 ? 1000.0 / avg : 0;
+    }
+
     private static string ResolveProcessName(int pid)
     {
         try
@@ -241,9 +347,11 @@ public sealed class FpsEtwService : IDisposable
 
         lock (_lock)
         {
-            // If no frame arrived for > 2 seconds, app is idle/static
-            if (_frameCount < 3 || (DateTime.UtcNow - _lastFrameUtc).TotalSeconds > 2.0)
+            var nowUtc = DateTime.UtcNow;
+            if (_frameCount < 3 || (nowUtc - _lastFrameUtc).TotalSeconds > 2.0)
             {
+                _smoothedFgFps = 0;
+                _fgConfirmCount = 0;
                 return new FpsMetrics
                 {
                     IsAvailable = false,
@@ -252,7 +360,6 @@ public sealed class FpsEtwService : IDisposable
                 };
             }
 
-            // Copy history in chronological order
             int count = _frameCount;
             var ordered = new double[count];
             int start = (_frameWriteIdx - count + _frameTimes.Length) % _frameTimes.Length;
@@ -261,16 +368,44 @@ public sealed class FpsEtwService : IDisposable
                 ordered[i] = _frameTimes[(start + i) % _frameTimes.Length];
             }
 
-            // Use recent ~20 frames for instant FPS/ms to stay responsive without jitter
             int recentN = Math.Min(count, 20);
             double recentSum = 0;
             for (int i = count - recentN; i < count; i++) recentSum += ordered[i];
             double currentFt = recentSum / recentN;
-            double fps = currentFt > 0.1 ? 1000.0 / currentFt : 0;
-
+            double nativeFps = currentFt > 0.1 ? 1000.0 / currentFt : 0;
             double avgFt = ordered.Average();
 
-            // Percentiles (99th = 1% low, 99.9th = 0.1% low)
+            // Detect DLSS FG / MFG / FSR FG / AFMF / Lossless Scaling displayed output FPS
+            double procFlipFps = (nowUtc - _lastProcFlipUtc).TotalSeconds < 1.5
+                ? ComputeRecentFps(_procFlipTimes, _procFlipCount, _procFlipWriteIdx, 24)
+                : 0;
+            double hwFlipFps = (nowUtc - _lastHwFlipUtc).TotalSeconds < 1.5
+                ? ComputeRecentFps(_hwFlipTimes, _hwFlipCount, _hwFlipWriteIdx, 24)
+                : 0;
+
+            double fgCandidate = 0;
+            if (nativeFps >= 10.0)
+            {
+                if (procFlipFps >= nativeFps * 1.18 && procFlipFps <= nativeFps * 4.6)
+                    fgCandidate = procFlipFps;
+                else if (hwFlipFps >= nativeFps * 1.18 && hwFlipFps <= nativeFps * 4.6)
+                    fgCandidate = hwFlipFps;
+            }
+
+            bool hasFg = false;
+            if (fgCandidate > 0)
+            {
+                _fgConfirmCount = Math.Min(_fgConfirmCount + 1, 5);
+                _smoothedFgFps = _smoothedFgFps <= 0 ? fgCandidate : (_smoothedFgFps * 0.65 + fgCandidate * 0.35);
+                hasFg = _fgConfirmCount >= 2;
+            }
+            else
+            {
+                _fgConfirmCount = Math.Max(_fgConfirmCount - 1, 0);
+                if (_fgConfirmCount == 0) _smoothedFgFps = 0;
+                hasFg = _fgConfirmCount >= 2 && _smoothedFgFps >= nativeFps * 1.15;
+            }
+
             var sorted = (double[])ordered.Clone();
             Array.Sort(sorted);
             double p99Ft = sorted[Math.Clamp((int)Math.Ceiling(count * 0.99) - 1, 0, count - 1)];
@@ -279,7 +414,6 @@ public sealed class FpsEtwService : IDisposable
             double low1Fps = p99Ft > 0.1 ? 1000.0 / p99Ft : 0;
             double low01Fps = p999Ft > 0.1 ? 1000.0 / p999Ft : 0;
 
-            // Keep last 72 points for frametime graph
             int histN = Math.Min(count, 72);
             var hist = new double[histN];
             Array.Copy(ordered, count - histN, hist, 0, histN);
@@ -289,7 +423,9 @@ public sealed class FpsEtwService : IDisposable
                 IsAvailable = true,
                 RequiresAdmin = false,
                 ProcessName = _trackedName,
-                Fps = fps,
+                Fps = nativeFps,
+                HasFrameGen = hasFg,
+                FrameGenFps = hasFg ? _smoothedFgFps : 0,
                 FrameTimeMs = currentFt,
                 AvgFrameTimeMs = avgFt,
                 Low1PercentFps = low1Fps,
@@ -302,12 +438,11 @@ public sealed class FpsEtwService : IDisposable
 
     public void Dispose()
     {
+        if (_disposed) return;
         _disposed = true;
-        try
-        {
-            _session?.Stop(true);
-            _session?.Dispose();
-        }
-        catch { }
+
+        try { _session?.Stop(true); } catch { }
+        try { _session?.Dispose(); } catch { }
+        _etwThread?.Join(500);
     }
 }

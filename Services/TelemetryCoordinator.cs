@@ -162,6 +162,8 @@ public sealed class TelemetryCoordinator : IDisposable
             FpsRequiresAdmin = fps.RequiresAdmin,
             ActiveProcessName = fps.ProcessName,
             Fps = fps.Fps,
+            HasFrameGen = fps.HasFrameGen,
+            FrameGenFps = fps.FrameGenFps,
             FrameTimeMs = fps.FrameTimeMs,
             AvgFrameTimeMs = fps.AvgFrameTimeMs,
             Low1PercentFps = fps.Low1PercentFps,

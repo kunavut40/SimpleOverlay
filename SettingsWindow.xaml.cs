@@ -99,11 +99,14 @@ public partial class SettingsWindow : Window
     private void RefreshHighlights()
     {
         SetActive(BtnLayoutPill, _settings.LayoutMode == HudLayoutMode.MicroPill);
-        SetActive(BtnLayoutHud, _settings.LayoutMode == HudLayoutMode.CompactHud);
-        SetActive(BtnLayoutOsd, _settings.LayoutMode == HudLayoutMode.TextOnlyOsd);
+        SetActive(BtnLayoutHud, _settings.LayoutMode != HudLayoutMode.MicroPill);
 
-        SetActive(BtnThemeBlack, _settings.Theme == HudTheme.Black);
-        SetActive(BtnThemeWhite, _settings.Theme == HudTheme.White);
+        SetActive(BtnThemeClassic, _settings.Theme == HudTheme.Classic);
+        SetActive(BtnThemeOrange, _settings.Theme == HudTheme.AfterburnerOrange);
+        SetActive(BtnThemeCyan, _settings.Theme == HudTheme.RivaCyan);
+        SetActive(BtnThemeGreen, _settings.Theme == HudTheme.MatrixGreen);
+        SetActive(BtnThemeYellow, _settings.Theme == HudTheme.FrapsYellow);
+        SetActive(BtnThemeWhite, _settings.Theme == HudTheme.PureWhite);
 
         SetActive(BtnFontSharp, _settings.CrispTextMode);
         SetActive(BtnFontSmooth, !_settings.CrispTextMode);
@@ -139,16 +142,19 @@ public partial class SettingsWindow : Window
     // Layout Presets
     private void BtnLayoutPill_Click(object sender, RoutedEventArgs e) { _settings.LayoutMode = HudLayoutMode.MicroPill; ApplyAndNotify(); }
     private void BtnLayoutHud_Click(object sender, RoutedEventArgs e) { _settings.LayoutMode = HudLayoutMode.CompactHud; ApplyAndNotify(); }
-    private void BtnLayoutOsd_Click(object sender, RoutedEventArgs e) { _settings.LayoutMode = HudLayoutMode.TextOnlyOsd; ApplyAndNotify(); }
 
-    // 2 Themes (Black & White)
-    private void BtnThemeBlack_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Black; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeWhite_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.White; ApplyAndNotify(true, reverseDirection: true); }
+    // 6 MSI Afterburner Text Color Themes
+    private void BtnThemeClassic_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Classic; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeOrange_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.AfterburnerOrange; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeCyan_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.RivaCyan; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeGreen_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.MatrixGreen; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeYellow_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.FrapsYellow; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeWhite_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.PureWhite; ApplyAndNotify(true, reverseDirection: true); }
 
     private void SliderOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_loading || !IsInitialized || TxtOpacityVal == null) return;
-        _settings.BackgroundOpacity = Math.Clamp(e.NewValue / 100.0, 0.0, 0.95);
+        _settings.BackgroundOpacity = Math.Clamp(e.NewValue / 100.0, 0.0, 0.90);
         TxtOpacityVal.Text = $"{Math.Round(e.NewValue)}%";
         ApplyAndNotify();
     }

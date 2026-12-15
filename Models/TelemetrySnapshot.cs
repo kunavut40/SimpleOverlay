@@ -39,6 +39,8 @@ public sealed class TelemetrySnapshot
     public bool FpsRequiresAdmin { get; set; }
     public string ActiveProcessName { get; set; } = "";
     public double Fps { get; set; }
+    public bool HasFrameGen { get; set; }
+    public double FrameGenFps { get; set; }
     public double FrameTimeMs { get; set; }
     public double AvgFrameTimeMs { get; set; }
     public double Low1PercentFps { get; set; }

@@ -76,7 +76,7 @@
       </StackPanel>
       <Border Grid.Column="1" Background="#222938" BorderBrush="#2AFFFFFF" BorderThickness="1"
               CornerRadius="5" Padding="7,3" VerticalAlignment="Center">
-        <TextBlock x:Name="TxtAppVersion" Text="v2.2.0" FontFamily="Consolas" FontSize="11" Foreground="#38BDF8"/>
+        <TextBlock x:Name="TxtAppVersion" Text="v2.3.0" FontFamily="Consolas" FontSize="11" Foreground="#38BDF8"/>
       </Border>
     </Grid>
 
@@ -84,43 +84,66 @@
     <Border Background="{StaticResource PanelBg}" BorderBrush="{StaticResource PanelBorder}"
             BorderThickness="1" CornerRadius="8" Padding="11,9" Margin="0,0,0,8">
       <StackPanel>
-        <TextBlock Text="รูปแบบ ธีมสี &amp; ความคมชัด (Layout &amp; Appearance)" FontSize="12" FontWeight="SemiBold"
+        <TextBlock Text="รูปแบบ &amp; สีตัวอักษร (Layout &amp; MSI Afterburner Colors)" FontSize="12" FontWeight="SemiBold"
                    Foreground="#38BDF8" Margin="0,0,0,7"/>
 
-        <!-- 3 Layout Presets -->
-        <UniformGrid Columns="3" Margin="0,0,0,7">
-          <Button x:Name="BtnLayoutPill" Style="{StaticResource PillBtn}" Content="1. Micro Pill (1 แถว)" Margin="0,0,3,0" Click="BtnLayoutPill_Click"/>
-          <Button x:Name="BtnLayoutHud" Style="{StaticResource PillBtn}" Content="2A. Compact HUD" Margin="1.5,0,1.5,0" Click="BtnLayoutHud_Click"/>
-          <Button x:Name="BtnLayoutOsd" Style="{StaticResource PillBtn}" Content="2B. Text-Only OSD" Margin="3,0,0,0" Click="BtnLayoutOsd_Click"/>
+        <!-- 2 Clean Layouts (Both transparent OSD by default) -->
+        <UniformGrid Columns="2" Margin="0,0,0,7">
+          <Button x:Name="BtnLayoutPill" Style="{StaticResource PillBtn}" Content="1. Micro Pill (แนวนอน 1 แถว)" Margin="0,0,3,0" Click="BtnLayoutPill_Click"/>
+          <Button x:Name="BtnLayoutHud" Style="{StaticResource PillBtn}" Content="2. Compact OSD (แนวตั้งไร้พื้นหลัง)" Margin="3,0,0,0" Click="BtnLayoutHud_Click"/>
         </UniformGrid>
 
-        <!-- 2 Themes ONLY: Black & White -->
-        <UniformGrid Columns="2" Margin="0,0,0,8">
-          <Button x:Name="BtnThemeBlack" Style="{StaticResource PillBtn}" Margin="0,0,4,0" Click="BtnThemeBlack_Click">
+        <!-- 6 MSI Afterburner Text Color Themes (No Black Text) -->
+        <UniformGrid Columns="3" Margin="0,0,0,8">
+          <Button x:Name="BtnThemeClassic" Style="{StaticResource PillBtn}" Margin="0,0,3,4" Click="BtnThemeClassic_Click">
             <StackPanel Orientation="Horizontal">
-              <Border Width="11" Height="11" CornerRadius="6" Background="#0D1117" BorderBrush="#64748B" BorderThickness="1" Margin="0,0,6,0"/>
-              <TextBlock Text="ดำ (Black)"/>
+              <Border Width="10" Height="10" CornerRadius="5" Background="#38BDF8" Margin="0,0,5,0"/>
+              <TextBlock Text="สีต้นแบบ"/>
             </StackPanel>
           </Button>
-          <Button x:Name="BtnThemeWhite" Style="{StaticResource PillBtn}" Margin="4,0,0,0" Click="BtnThemeWhite_Click">
+          <Button x:Name="BtnThemeOrange" Style="{StaticResource PillBtn}" Margin="1.5,0,1.5,4" Click="BtnThemeOrange_Click">
             <StackPanel Orientation="Horizontal">
-              <Border Width="11" Height="11" CornerRadius="6" Background="#F8FAFC" BorderBrush="#94A3B8" BorderThickness="1" Margin="0,0,6,0"/>
-              <TextBlock Text="ขาว (White)"/>
+              <Border Width="10" Height="10" CornerRadius="5" Background="#FF7A1A" Margin="0,0,5,0"/>
+              <TextBlock Text="ส้ม MSI"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnThemeCyan" Style="{StaticResource PillBtn}" Margin="3,0,0,4" Click="BtnThemeCyan_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="10" Height="10" CornerRadius="5" Background="#00E5FF" Margin="0,0,5,0"/>
+              <TextBlock Text="ฟ้า RTSS"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnThemeGreen" Style="{StaticResource PillBtn}" Margin="0,2,3,0" Click="BtnThemeGreen_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="10" Height="10" CornerRadius="5" Background="#39FF14" Margin="0,0,5,0"/>
+              <TextBlock Text="เขียว FPS"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnThemeYellow" Style="{StaticResource PillBtn}" Margin="1.5,2,1.5,0" Click="BtnThemeYellow_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="10" Height="10" CornerRadius="5" Background="#FFD60A" Margin="0,0,5,0"/>
+              <TextBlock Text="เหลือง Fraps"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnThemeWhite" Style="{StaticResource PillBtn}" Margin="3,2,0,0" Click="BtnThemeWhite_Click">
+            <StackPanel Orientation="Horizontal">
+              <Border Width="10" Height="10" CornerRadius="5" Background="#FFFFFF" Margin="0,0,5,0"/>
+              <TextBlock Text="ขาวล้วน"/>
             </StackPanel>
           </Button>
         </UniformGrid>
 
-        <!-- Background Opacity -->
+        <!-- Background Opacity (0% = Clean OSD) -->
         <Grid Margin="0,0,0,5">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="125"/>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="42"/>
           </Grid.ColumnDefinitions>
-          <TextBlock Text="ความเข้มพื้นหลัง" FontSize="12" Foreground="#CBD5E1" VerticalAlignment="Center"/>
-          <Slider x:Name="SliderOpacity" Grid.Column="1" Minimum="0" Maximum="95" TickFrequency="5"
+          <TextBlock Text="พื้นหลัง (0% = ใส)" FontSize="12" Foreground="#CBD5E1" VerticalAlignment="Center"/>
+          <Slider x:Name="SliderOpacity" Grid.Column="1" Minimum="0" Maximum="90" TickFrequency="5"
                   IsSnapToTickEnabled="True" VerticalAlignment="Center" ValueChanged="SliderOpacity_ValueChanged"/>
-          <TextBlock x:Name="TxtOpacityVal" Grid.Column="2" Text="70%" FontFamily="Consolas" FontSize="12"
+          <TextBlock x:Name="TxtOpacityVal" Grid.Column="2" Text="0%" FontFamily="Consolas" FontSize="12"
                      Foreground="#F8FAFC" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         </Grid>
 

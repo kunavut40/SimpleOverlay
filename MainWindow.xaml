@@ -60,6 +60,7 @@
       <StackPanel x:Name="PanelMicroPill" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock x:Name="TxtPillFps" Text="--" FontFamily="{StaticResource UiFont}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextMain}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="TxtPillFgFps" Text="" FontFamily="{StaticResource UiFont}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Visibility="Collapsed"/>
           <TextBlock Text=" FPS" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="1,1,9,0"/>
           <TextBlock x:Name="TxtPillMsVal" Text="--" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMain}" VerticalAlignment="Center"/>
           <TextBlock Text="ms" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
@@ -112,7 +113,9 @@
 
           <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
             <TextBlock x:Name="TxtFps" Text="--" FontFamily="{StaticResource UiFont}" FontSize="22" FontWeight="Bold"
-                       Foreground="{DynamicResource TextMain}" LineHeight="22" Margin="0,-2,4,0"/>
+                       Foreground="{DynamicResource TextMain}" LineHeight="22" Margin="0,-2,3,0"/>
+            <TextBlock x:Name="TxtFgFps" Text="" FontFamily="{StaticResource UiFont}" FontSize="14.5" FontWeight="Bold"
+                       Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Bottom" Margin="0,0,4,2" Visibility="Collapsed"/>
             <TextBlock Text="FPS" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}"
                        VerticalAlignment="Bottom" Margin="0,0,0,2"/>
           </StackPanel>

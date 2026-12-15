@@ -564,7 +564,7 @@ public partial class MainWindow : Window
             ApplyAllSettings(reposition: false);
             _settingsWindow?.SyncFromSettings();
         }
-        _settings.Theme = HudTheme.Black;
+        _settings.Theme = HudTheme.Classic;
         ApplyAllSettings(reposition: false);
     }
 
@@ -732,10 +732,9 @@ public partial class MainWindow : Window
 
         if (_settings.TextOutlineShadow)
         {
-            bool lightShadow = _settings.Theme == HudTheme.White;
             ContentStack.Effect = new DropShadowEffect
             {
-                Color = lightShadow ? Colors.White : Colors.Black,
+                Color = Colors.Black,
                 BlurRadius = 2.0,
                 ShadowDepth = 1,
                 Direction = 315,
@@ -822,7 +821,7 @@ public partial class MainWindow : Window
 
     private void ApplyTheme(HudTheme theme, double opacity, HudLayoutMode mode)
     {
-        double clampedOpacity = mode == HudLayoutMode.TextOnlyOsd ? 0.0 : Math.Clamp(opacity, 0.0, 0.95);
+        double clampedOpacity = mode == HudLayoutMode.TextOnlyOsd ? 0.0 : Math.Clamp(opacity, 0.0, 0.90);
         byte bgAlpha = (byte)Math.Round(clampedOpacity * 255.0);
         double borderScale = Math.Clamp(clampedOpacity / 0.35, 0.0, 1.0);
 
@@ -850,54 +849,94 @@ public partial class MainWindow : Window
             return br;
         }
 
-        if (theme == HudTheme.White)
+        // Background stays optional dark glass (0% = clean borderless OSD like MSI Afterburner)
+        Resources["HudBg"] = BrushOf(bgAlpha, 13, 17, 23);
+        Resources["HudBorder"] = ScaledBorderHex("#28FFFFFF", borderScale);
+        Resources["DividerBrush"] = Hex("#28FFFFFF");
+        Resources["TrackBg"] = Hex("#30FFFFFF");
+
+        // MSI Afterburner-inspired high-visibility text color themes (never black text)
+        switch (theme)
         {
-            Resources["HudBg"] = BrushOf(bgAlpha, 248, 250, 252);
-            Resources["HudBorder"] = ScaledBorderHex("#300F172A", borderScale);
-            Resources["DividerBrush"] = Hex("#220F172A");
-            Resources["TrackBg"] = Hex("#260F172A");
-            Resources["GraphFillBrush"] = Hex("#300369A1");
+            case HudTheme.AfterburnerOrange:
+                Resources["TextMain"] = Hex("#FFD180");
+                Resources["TextMuted"] = Hex("#FFB74D");
+                Resources["AccentBlue"] = Hex("#FF7A1A");
+                Resources["GraphFillBrush"] = Hex("#34FF7A1A");
+                Resources["AccentOrange"] = Hex("#FF8F00");
+                Resources["AccentPurple"] = Hex("#FFA726");
+                Resources["AccentPLabel"] = Hex("#FFB74D");
+                Resources["AccentTeal"] = Hex("#FFCA28");
+                Resources["AccentELabel"] = Hex("#FFE082");
+                break;
 
-            Resources["TextMain"] = Hex("#020617");
-            Resources["TextMuted"] = Hex("#334155");
+            case HudTheme.RivaCyan:
+                Resources["TextMain"] = Hex("#E0F7FF");
+                Resources["TextMuted"] = Hex("#7CE8FF");
+                Resources["AccentBlue"] = Hex("#00E5FF");
+                Resources["GraphFillBrush"] = Hex("#3400E5FF");
+                Resources["AccentOrange"] = Hex("#26C6DA");
+                Resources["AccentPurple"] = Hex("#40C4FF");
+                Resources["AccentPLabel"] = Hex("#80D8FF");
+                Resources["AccentTeal"] = Hex("#18FFFF");
+                Resources["AccentELabel"] = Hex("#84FFFF");
+                break;
 
-            // Deeper high-contrast colors on White background
-            Resources["AccentBlue"] = Hex("#0369A1");
-            Resources["AccentPurple"] = Hex("#4338CA");
-            Resources["AccentPLabel"] = Hex("#4338CA");
-            Resources["AccentTeal"] = Hex("#0F766E");
-            Resources["AccentELabel"] = Hex("#0F766E");
-            Resources["AccentOrange"] = Hex("#C2410C");
+            case HudTheme.MatrixGreen:
+                Resources["TextMain"] = Hex("#DCFFE6");
+                Resources["TextMuted"] = Hex("#86EFAC");
+                Resources["AccentBlue"] = Hex("#39FF14");
+                Resources["GraphFillBrush"] = Hex("#3039FF14");
+                Resources["AccentOrange"] = Hex("#4ADE80");
+                Resources["AccentPurple"] = Hex("#22C55E");
+                Resources["AccentPLabel"] = Hex("#86EFAC");
+                Resources["AccentTeal"] = Hex("#34D399");
+                Resources["AccentELabel"] = Hex("#6EE7B7");
+                break;
 
-            Resources["TempCool"] = Hex("#047857");
-            Resources["TempWarm"] = Hex("#B45309");
-            Resources["TempHot"] = Hex("#C2410C");
-            Resources["TempCrit"] = Hex("#B91C1C");
+            case HudTheme.FrapsYellow:
+                Resources["TextMain"] = Hex("#FFFBEB");
+                Resources["TextMuted"] = Hex("#FDE047");
+                Resources["AccentBlue"] = Hex("#FFD60A");
+                Resources["GraphFillBrush"] = Hex("#32FFD60A");
+                Resources["AccentOrange"] = Hex("#FBBF24");
+                Resources["AccentPurple"] = Hex("#FACC15");
+                Resources["AccentPLabel"] = Hex("#FEF08A");
+                Resources["AccentTeal"] = Hex("#EAB308");
+                Resources["AccentELabel"] = Hex("#FDE047");
+                break;
+
+            case HudTheme.PureWhite:
+                Resources["TextMain"] = Hex("#FFFFFF");
+                Resources["TextMuted"] = Hex("#E2E8F0");
+                Resources["AccentBlue"] = Hex("#FFFFFF");
+                Resources["GraphFillBrush"] = Hex("#28FFFFFF");
+                Resources["AccentOrange"] = Hex("#F8FAFC");
+                Resources["AccentPurple"] = Hex("#F1F5F9");
+                Resources["AccentPLabel"] = Hex("#FFFFFF");
+                Resources["AccentTeal"] = Hex("#E2E8F0");
+                Resources["AccentELabel"] = Hex("#F8FAFC");
+                break;
+
+            case HudTheme.Classic:
+            default:
+                Resources["TextMain"] = Hex("#FFFFFF");
+                Resources["TextMuted"] = Hex("#CBD5E1");
+                Resources["AccentBlue"] = Hex("#38BDF8");
+                Resources["GraphFillBrush"] = Hex("#3038BDF8");
+                Resources["AccentOrange"] = Hex("#FF9F43");
+                Resources["AccentPurple"] = Hex("#93A3FF");
+                Resources["AccentPLabel"] = Hex("#B8C4FF");
+                Resources["AccentTeal"] = Hex("#2DD4BF");
+                Resources["AccentELabel"] = Hex("#5EEAD4");
+                break;
         }
-        else
-        {
-            Resources["HudBg"] = BrushOf(bgAlpha, 13, 17, 23);
-            Resources["HudBorder"] = ScaledBorderHex("#28FFFFFF", borderScale);
-            Resources["DividerBrush"] = Hex("#24FFFFFF");
-            Resources["TrackBg"] = Hex("#2EFFFFFF");
-            Resources["GraphFillBrush"] = Hex("#3038BDF8");
 
-            Resources["TextMain"] = Hex("#FFFFFF");
-            Resources["TextMuted"] = Hex("#CBD5E1");
-
-            // Richer, sharper high-contrast font & graph colors
-            Resources["AccentBlue"] = Hex("#38BDF8");
-            Resources["AccentPurple"] = Hex("#93A3FF");
-            Resources["AccentPLabel"] = Hex("#B8C4FF");
-            Resources["AccentTeal"] = Hex("#2DD4BF");
-            Resources["AccentELabel"] = Hex("#5EEAD4");
-            Resources["AccentOrange"] = Hex("#FF9F43");
-
-            Resources["TempCool"] = Hex("#4ADE80");
-            Resources["TempWarm"] = Hex("#FACC15");
-            Resources["TempHot"] = Hex("#FB923C");
-            Resources["TempCrit"] = Hex("#F87171");
-        }
+        // Semantic thermal alert colors (CPU/GPU °C only)
+        Resources["TempCool"] = Hex("#4ADE80");
+        Resources["TempWarm"] = Hex("#FACC15");
+        Resources["TempHot"] = Hex("#FB923C");
+        Resources["TempCrit"] = Hex("#F87171");
 
         if (_isMoveMode)
             RootBorder.SetResourceReference(Border.BorderBrushProperty, "AccentBlue");
@@ -1028,12 +1067,26 @@ public partial class MainWindow : Window
         string msValText = s.FpsAvailable ? $"{s.FrameTimeMs:F1}" : "--";
         string low1Text = s.FpsAvailable ? $"{Math.Round(s.Low1PercentFps)}" : "--";
 
-        // Hero + Pill FPS
+        // Hero + Pill FPS (with real-time DLSS / Frame Generation FPS in parentheses when active)
         TxtFps.Text = fpsText;
         TxtFrameTimeVal.Text = msValText;
         TxtLow1.Text = low1Text;
         TxtPillFps.Text = fpsText;
         TxtPillMsVal.Text = msValText;
+
+        if (s.FpsAvailable && s.HasFrameGen && s.FrameGenFps > 0)
+        {
+            string fgText = $"({Math.Round(s.FrameGenFps)})";
+            TxtFgFps.Text = fgText;
+            TxtFgFps.Visibility = Visibility.Visible;
+            TxtPillFgFps.Text = $" {fgText}";
+            TxtPillFgFps.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            TxtFgFps.Visibility = Visibility.Collapsed;
+            TxtPillFgFps.Visibility = Visibility.Collapsed;
+        }
 
         if (s.FpsAvailable && _settings.ShowFrametimeGraph)
         {
