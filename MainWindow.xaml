@@ -21,18 +21,18 @@
     <SolidColorBrush x:Key="TrackBg" Color="#26FFFFFF"/>
     <SolidColorBrush x:Key="GraphFillBrush" Color="#2938BDF8"/>
 
-    <SolidColorBrush x:Key="TextMain" Color="#F8FAFC"/>
-    <SolidColorBrush x:Key="TextMuted" Color="#94A3B8"/>
+    <SolidColorBrush x:Key="TextMain" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#CBD5E1"/>
 
     <SolidColorBrush x:Key="AccentBlue" Color="#38BDF8"/>
-    <SolidColorBrush x:Key="AccentPurple" Color="#818CF8"/>
-    <SolidColorBrush x:Key="AccentPLabel" Color="#A5B4FC"/>
+    <SolidColorBrush x:Key="AccentPurple" Color="#93A3FF"/>
+    <SolidColorBrush x:Key="AccentPLabel" Color="#B8C4FF"/>
     <SolidColorBrush x:Key="AccentTeal" Color="#2DD4BF"/>
     <SolidColorBrush x:Key="AccentELabel" Color="#5EEAD4"/>
-    <SolidColorBrush x:Key="AccentOrange" Color="#FB923C"/>
+    <SolidColorBrush x:Key="AccentOrange" Color="#FF9F43"/>
 
-    <SolidColorBrush x:Key="TempCool" Color="#34D399"/>
-    <SolidColorBrush x:Key="TempWarm" Color="#FBBF24"/>
+    <SolidColorBrush x:Key="TempCool" Color="#4ADE80"/>
+    <SolidColorBrush x:Key="TempWarm" Color="#FACC15"/>
     <SolidColorBrush x:Key="TempHot" Color="#FB923C"/>
     <SolidColorBrush x:Key="TempCrit" Color="#F87171"/>
 
@@ -61,8 +61,8 @@
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock x:Name="TxtPillFps" Text="--" FontFamily="{StaticResource UiFont}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextMain}" VerticalAlignment="Center"/>
           <TextBlock Text=" FPS" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="1,1,9,0"/>
-          <TextBlock x:Name="TxtPillMsVal" Text="--" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" VerticalAlignment="Center"/>
-          <TextBlock Text="ms" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="TxtPillMsVal" Text="--" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMain}" VerticalAlignment="Center"/>
+          <TextBlock Text="ms" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
         </StackPanel>
 
         <Rectangle Width="1" Height="13" Fill="{DynamicResource DividerBrush}" Margin="10,0"/>
@@ -120,11 +120,11 @@
           <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
             <Canvas x:Name="GraphCanvas" Width="56" Height="18" VerticalAlignment="Center" Margin="0,0,7,0" ClipToBounds="True">
               <Polygon x:Name="GraphFill" Fill="{DynamicResource GraphFillBrush}"/>
-              <Polyline x:Name="GraphLine" Stroke="{DynamicResource AccentBlue}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
+              <Polyline x:Name="GraphLine" Stroke="{DynamicResource AccentBlue}" StrokeThickness="2.0" StrokeLineJoin="Round"/>
             </Canvas>
-            <TextBlock x:Name="TxtFrameTimeVal" Text="--" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold"
+            <TextBlock x:Name="TxtFrameTimeVal" Text="--" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold"
                        Foreground="{DynamicResource TextMain}" VerticalAlignment="Center"/>
-            <TextBlock Text="ms" FontFamily="{StaticResource MonoFont}" FontSize="12"
+            <TextBlock Text="ms" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold"
                        Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
           </StackPanel>
         </Grid>
@@ -138,7 +138,7 @@
           </Grid.ColumnDefinitions>
 
           <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Text="1% " FontSize="11.5" Foreground="{DynamicResource TextMuted}"/>
+            <TextBlock Text="1% " FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
             <TextBlock x:Name="TxtLow1" Text="--" FontFamily="{StaticResource UiFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMain}"/>
           </StackPanel>
 
@@ -170,12 +170,12 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="P " FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentPLabel}"/>
-              <TextBlock x:Name="TxtPCoresCount" Text="8C" FontFamily="{StaticResource UiFont}" FontSize="12" Foreground="{DynamicResource TextMuted}"/>
+              <TextBlock x:Name="TxtPCoresCount" Text="8C" FontFamily="{StaticResource UiFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
             </StackPanel>
             <StackPanel x:Name="PCoresBarsPanel" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,0" Height="14"/>
             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
               <TextBlock x:Name="TxtPCoresAvg" Text="--%" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMain}" Width="34" TextAlignment="Right"/>
-              <TextBlock x:Name="TxtPClock" Text="--G" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Width="46" TextAlignment="Right"/>
+              <TextBlock x:Name="TxtPClock" Text="--G" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Width="46" TextAlignment="Right"/>
             </StackPanel>
           </Grid>
 
@@ -188,12 +188,12 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="E " FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentELabel}"/>
-              <TextBlock x:Name="TxtECoresCount" Text="12C" FontFamily="{StaticResource UiFont}" FontSize="12" Foreground="{DynamicResource TextMuted}"/>
+              <TextBlock x:Name="TxtECoresCount" Text="12C" FontFamily="{StaticResource UiFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
             </StackPanel>
             <StackPanel x:Name="ECoresBarsPanel" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,0" Height="14"/>
             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
               <TextBlock x:Name="TxtECoresAvg" Text="--%" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMain}" Width="34" TextAlignment="Right"/>
-              <TextBlock x:Name="TxtEClock" Text="--G" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Width="46" TextAlignment="Right"/>
+              <TextBlock x:Name="TxtEClock" Text="--G" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Width="46" TextAlignment="Right"/>
             </StackPanel>
           </Grid>
 
@@ -208,7 +208,7 @@
             <StackPanel x:Name="GpuBarsPanel" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,0" Height="14"/>
             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
               <TextBlock x:Name="TxtGpuLoadRow" Text="--%" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMain}" Width="34" TextAlignment="Right"/>
-              <TextBlock x:Name="TxtGpuClock" Text="--M" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Width="46" TextAlignment="Right"/>
+              <TextBlock x:Name="TxtGpuClock" Text="--M" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Width="46" TextAlignment="Right"/>
             </StackPanel>
           </Grid>
         </StackPanel>
@@ -218,11 +218,11 @@
           <Rectangle Height="1" Fill="{DynamicResource DividerBrush}" Margin="0,7,0,7"/>
           <Grid>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-              <TextBlock Text="VRAM " FontSize="12" Foreground="{DynamicResource TextMuted}"/>
+              <TextBlock Text="VRAM " FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
               <TextBlock x:Name="TxtVram" Text="--G" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMain}"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-              <TextBlock Text="RAM " FontSize="12" Foreground="{DynamicResource TextMuted}"/>
+              <TextBlock Text="RAM " FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}"/>
               <TextBlock x:Name="TxtRam" Text="--G" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMain}"/>
             </StackPanel>
           </Grid>

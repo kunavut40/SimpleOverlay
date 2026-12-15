@@ -5,7 +5,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using SimpleOverlay.Models;
@@ -653,7 +652,6 @@ public partial class MainWindow : Window
         HudScaleTransform.ScaleY = _settings.Scale;
 
         bool isPill = _settings.LayoutMode == HudLayoutMode.MicroPill;
-        bool isOsd = _settings.LayoutMode == HudLayoutMode.TextOnlyOsd;
 
         PanelMicroPill.Visibility = isPill ? Visibility.Visible : Visibility.Collapsed;
         PanelCard.Visibility = isPill ? Visibility.Collapsed : Visibility.Visible;
@@ -688,23 +686,8 @@ public partial class MainWindow : Window
         SectionMemory.Visibility = _settings.ShowMemorySection ? Visibility.Visible : Visibility.Collapsed;
         MoveHintBar.Visibility = _isMoveMode ? Visibility.Visible : Visibility.Collapsed;
 
-        // OSD: clean crisp 1px text shadow ONLY in Text-Only OSD mode; ZERO shadow in Compact HUD / Micro Pill
-        if (isOsd)
-        {
-            bool lightShadow = _settings.Theme == HudTheme.White;
-            ContentStack.Effect = new DropShadowEffect
-            {
-                Color = lightShadow ? Colors.White : Colors.Black,
-                BlurRadius = 1.5,
-                ShadowDepth = 1,
-                Direction = 315,
-                Opacity = 0.78
-            };
-        }
-        else
-        {
-            ContentStack.Effect = null;
-        }
+        // Zero DropShadowEffect anywhere — keeps text 100% razor-sharp with zero halo and zero GPU shader overhead
+        ContentStack.Effect = null;
 
         if (!_settings.ShowBottomCharacter)
         {
@@ -736,19 +719,24 @@ public partial class MainWindow : Window
     {
         bool isOsd = _settings.LayoutMode == HudLayoutMode.TextOnlyOsd;
         bool isPill = _settings.LayoutMode == HudLayoutMode.MicroPill;
+        bool isZeroOpacity = _settings.BackgroundOpacity <= 0.02;
+        bool cleanOsdSurface = isOsd || isZeroOpacity;
         var bounds = GetCurrentMonitorDipBounds();
         bool atTop = _settings.TopEdgeFit && Math.Abs(Top - bounds.Top) <= 2.5;
 
-        if (isOsd)
+        if (cleanOsdSurface)
         {
-            RootBorder.Padding = new Thickness(6, 4, 6, 4);
+            RootBorder.Padding = isPill ? new Thickness(8, 4, 8, 4) : new Thickness(6, 4, 6, 4);
             RootBorder.CornerRadius = new CornerRadius(6);
             RootBorder.BorderThickness = _isMoveMode ? new Thickness(1.5) : new Thickness(0);
             RootBorder.Background = System.Windows.Media.Brushes.Transparent;
+            if (!_isMoveMode)
+                RootBorder.BorderBrush = System.Windows.Media.Brushes.Transparent;
             return;
         }
 
         RootBorder.SetResourceReference(Border.BackgroundProperty, "HudBg");
+        RootBorder.SetResourceReference(Border.BorderBrushProperty, _isMoveMode ? "AccentBlue" : "HudBorder");
         RootBorder.Padding = isPill ? new Thickness(14, 6, 14, 6) : new Thickness(13, 11, 13, 11);
 
         double r = isPill ? Math.Max(_settings.CornerRadius, 18) : _settings.CornerRadius;
@@ -767,9 +755,9 @@ public partial class MainWindow : Window
 
     private void ApplyTheme(HudTheme theme, double opacity, HudLayoutMode mode)
     {
-        byte bgAlpha = mode == HudLayoutMode.TextOnlyOsd
-            ? (byte)0
-            : (byte)Math.Round(Math.Clamp(opacity, 0.0, 0.95) * 255.0);
+        double clampedOpacity = mode == HudLayoutMode.TextOnlyOsd ? 0.0 : Math.Clamp(opacity, 0.0, 0.95);
+        byte bgAlpha = (byte)Math.Round(clampedOpacity * 255.0);
+        double borderScale = Math.Clamp(clampedOpacity / 0.35, 0.0, 1.0);
 
         static SolidColorBrush BrushOf(byte a, byte r, byte g, byte b)
         {
@@ -786,67 +774,78 @@ public partial class MainWindow : Window
             return br;
         }
 
+        static SolidColorBrush ScaledBorderHex(string hex, double factor)
+        {
+            var c = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+            byte a = (byte)Math.Round(c.A * factor);
+            var br = new SolidColorBrush(System.Windows.Media.Color.FromArgb(a, c.R, c.G, c.B));
+            br.Freeze();
+            return br;
+        }
+
         if (theme == HudTheme.White)
         {
             Resources["HudBg"] = BrushOf(bgAlpha, 248, 250, 252);
-            Resources["HudBorder"] = Hex("#280F172A");
-            Resources["DividerBrush"] = Hex("#1A0F172A");
-            Resources["TrackBg"] = Hex("#200F172A");
-            Resources["GraphFillBrush"] = Hex("#290284C7");
+            Resources["HudBorder"] = ScaledBorderHex("#300F172A", borderScale);
+            Resources["DividerBrush"] = Hex("#220F172A");
+            Resources["TrackBg"] = Hex("#260F172A");
+            Resources["GraphFillBrush"] = Hex("#300369A1");
 
-            Resources["TextMain"] = Hex("#0F172A");
-            Resources["TextMuted"] = Hex("#475569");
+            Resources["TextMain"] = Hex("#020617");
+            Resources["TextMuted"] = Hex("#334155");
 
-            // Exact matching hues adapted for White background contrast
-            Resources["AccentBlue"] = Hex("#0284C7");
-            Resources["AccentPurple"] = Hex("#4F46E5");
-            Resources["AccentPLabel"] = Hex("#4F46E5");
-            Resources["AccentTeal"] = Hex("#0D9488");
-            Resources["AccentELabel"] = Hex("#0D9488");
-            Resources["AccentOrange"] = Hex("#EA580C");
+            // Deeper high-contrast colors on White background
+            Resources["AccentBlue"] = Hex("#0369A1");
+            Resources["AccentPurple"] = Hex("#4338CA");
+            Resources["AccentPLabel"] = Hex("#4338CA");
+            Resources["AccentTeal"] = Hex("#0F766E");
+            Resources["AccentELabel"] = Hex("#0F766E");
+            Resources["AccentOrange"] = Hex("#C2410C");
 
-            Resources["TempCool"] = Hex("#059669");
-            Resources["TempWarm"] = Hex("#D97706");
-            Resources["TempHot"] = Hex("#EA580C");
-            Resources["TempCrit"] = Hex("#DC2626");
+            Resources["TempCool"] = Hex("#047857");
+            Resources["TempWarm"] = Hex("#B45309");
+            Resources["TempHot"] = Hex("#C2410C");
+            Resources["TempCrit"] = Hex("#B91C1C");
         }
         else
         {
             var (r, g, b, borderHex) = theme switch
             {
-                HudTheme.Gray => ((byte)55, (byte)65, (byte)81, "#2EFFFFFF"),
-                HudTheme.Navy => ((byte)15, (byte)23, (byte)42, "#3838BDF8"),
-                HudTheme.Emerald => ((byte)6, (byte)36, (byte)28, "#3C34D399"),
-                HudTheme.Crimson => ((byte)44, (byte)12, (byte)18, "#40FB7185"),
-                HudTheme.Amber => ((byte)42, (byte)24, (byte)8, "#40FBBF24"),
-                _ => ((byte)13, (byte)17, (byte)23, "#24FFFFFF") // Black (matches rgba(13,17,23))
+                HudTheme.Gray => ((byte)55, (byte)65, (byte)81, "#32FFFFFF"),
+                HudTheme.Navy => ((byte)15, (byte)23, (byte)42, "#3C38BDF8"),
+                HudTheme.Emerald => ((byte)6, (byte)36, (byte)28, "#4034D399"),
+                HudTheme.Crimson => ((byte)44, (byte)12, (byte)18, "#42FB7185"),
+                HudTheme.Amber => ((byte)42, (byte)24, (byte)8, "#42FBBF24"),
+                _ => ((byte)13, (byte)17, (byte)23, "#28FFFFFF") // Black (rgba(13,17,23))
             };
 
             Resources["HudBg"] = BrushOf(bgAlpha, r, g, b);
-            Resources["HudBorder"] = Hex(borderHex);
-            Resources["DividerBrush"] = Hex("#1CFFFFFF");
-            Resources["TrackBg"] = Hex("#26FFFFFF");
-            Resources["GraphFillBrush"] = Hex("#2938BDF8");
+            Resources["HudBorder"] = ScaledBorderHex(borderHex, borderScale);
+            Resources["DividerBrush"] = Hex("#24FFFFFF");
+            Resources["TrackBg"] = Hex("#2EFFFFFF");
+            Resources["GraphFillBrush"] = Hex("#3038BDF8");
 
-            Resources["TextMain"] = Hex("#F8FAFC");
-            Resources["TextMuted"] = theme == HudTheme.Gray ? Hex("#CBD5E1") : Hex("#94A3B8");
+            Resources["TextMain"] = Hex("#FFFFFF");
+            Resources["TextMuted"] = Hex("#CBD5E1");
 
-            // Exact font & graph palette from the approved minimal design
+            // Richer, sharper high-contrast font & graph colors
             Resources["AccentBlue"] = Hex("#38BDF8");
-            Resources["AccentPurple"] = Hex("#818CF8");
-            Resources["AccentPLabel"] = Hex("#A5B4FC");
+            Resources["AccentPurple"] = Hex("#93A3FF");
+            Resources["AccentPLabel"] = Hex("#B8C4FF");
             Resources["AccentTeal"] = Hex("#2DD4BF");
             Resources["AccentELabel"] = Hex("#5EEAD4");
-            Resources["AccentOrange"] = Hex("#FB923C");
+            Resources["AccentOrange"] = Hex("#FF9F43");
 
-            Resources["TempCool"] = Hex("#34D399");
-            Resources["TempWarm"] = Hex("#FBBF24");
+            Resources["TempCool"] = Hex("#4ADE80");
+            Resources["TempWarm"] = Hex("#FACC15");
             Resources["TempHot"] = Hex("#FB923C");
             Resources["TempCrit"] = Hex("#F87171");
         }
 
         if (_isMoveMode)
             RootBorder.SetResourceReference(Border.BorderBrushProperty, "AccentBlue");
+        else if (clampedOpacity <= 0.02)
+            RootBorder.BorderBrush = System.Windows.Media.Brushes.Transparent;
         else
             RootBorder.SetResourceReference(Border.BorderBrushProperty, "HudBorder");
     }

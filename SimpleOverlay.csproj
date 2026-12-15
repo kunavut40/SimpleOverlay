@@ -13,9 +13,12 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>SimpleOverlay</AssemblyName>
     <RootNamespace>SimpleOverlay</RootNamespace>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <Product>SimpleOverlay</Product>
-    <PublishSingleFile>false</PublishSingleFile>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
 
   <ItemGroup>
