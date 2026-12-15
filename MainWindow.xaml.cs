@@ -855,82 +855,32 @@ public partial class MainWindow : Window
         Resources["DividerBrush"] = Hex("#28FFFFFF");
         Resources["TrackBg"] = Hex("#30FFFFFF");
 
-        // MSI Afterburner-inspired high-visibility text color themes (never black text)
-        switch (theme)
+        // 12 Curated Multi-Color 5-Zone OSD Palettes (zero black text, distinct FPS / GPU / CPU / E separation)
+        var (mainHex, mutedHex, fpsHex, gpuHex, cpuHex, pLabelHex, eCoreHex, eLabelHex) = theme switch
         {
-            case HudTheme.AfterburnerOrange:
-                Resources["TextMain"] = Hex("#FFD180");
-                Resources["TextMuted"] = Hex("#FFB74D");
-                Resources["AccentBlue"] = Hex("#FF7A1A");
-                Resources["GraphFillBrush"] = Hex("#34FF7A1A");
-                Resources["AccentOrange"] = Hex("#FF8F00");
-                Resources["AccentPurple"] = Hex("#FFA726");
-                Resources["AccentPLabel"] = Hex("#FFB74D");
-                Resources["AccentTeal"] = Hex("#FFCA28");
-                Resources["AccentELabel"] = Hex("#FFE082");
-                break;
+            HudTheme.MsiPro      => ("#FFF7ED", "#D6D3D1", "#FFD60A", "#FF6B1A", "#38BDF8", "#7DD3FC", "#A3E635", "#BEF264"),
+            HudTheme.CyberNeon   => ("#F8FAFC", "#CBD5E1", "#00F0FF", "#FF2E97", "#FCEE0A", "#FEF08A", "#C084FC", "#D8B4FE"),
+            HudTheme.Tactical    => ("#F0FDF4", "#CBD5E1", "#4ADE80", "#FACC15", "#38BDF8", "#7DD3FC", "#FB7185", "#FDA4AF"),
+            HudTheme.CrimsonRog  => ("#FFFFFF", "#E2E8F0", "#FF4D6D", "#FFB703", "#4CC9F0", "#90E0EF", "#E879F9", "#F0ABFC"),
+            HudTheme.ArcticFrost => ("#FFFFFF", "#CBD5E1", "#7DD3FC", "#FDBA74", "#C4B5FD", "#DDD6FE", "#6EE7B7", "#A7F3D0"),
+            HudTheme.MiamiSunset => ("#FFF1F2", "#E2E8F0", "#FF6B9D", "#FF9E00", "#00E5FF", "#67E8F9", "#C084FC", "#D8B4FE"),
+            HudTheme.Emerald     => ("#ECFDF5", "#CBD5E1", "#34D399", "#FBBF24", "#60A5FA", "#93C5FD", "#F472B6", "#F9A8D4"),
+            HudTheme.SolarGold   => ("#FFFBEB", "#E2E8F0", "#FBBF24", "#FB7185", "#34D399", "#6EE7B7", "#60A5FA", "#93C5FD"),
+            HudTheme.TokyoSynth  => ("#F5F3FF", "#CBD5E1", "#C084FC", "#FB923C", "#22D3EE", "#67E8F9", "#F472B6", "#F9A8D4"),
+            HudTheme.NordAurora  => ("#ECEFF4", "#D8DEE9", "#88C0D0", "#EBCB8B", "#C9A4C2", "#DEC0D9", "#A3BE8C", "#B8D4A0"),
+            HudTheme.SakuraMint  => ("#FFF5F7", "#E2E8F0", "#F9A8D4", "#FDE047", "#93C5FD", "#BFDBFE", "#5EEAD4", "#99F6E4"),
+            _                    => ("#FFFFFF", "#CBD5E1", "#38BDF8", "#FF9F43", "#93A3FF", "#B8C4FF", "#2DD4BF", "#5EEAD4") // Classic
+        };
 
-            case HudTheme.RivaCyan:
-                Resources["TextMain"] = Hex("#E0F7FF");
-                Resources["TextMuted"] = Hex("#7CE8FF");
-                Resources["AccentBlue"] = Hex("#00E5FF");
-                Resources["GraphFillBrush"] = Hex("#3400E5FF");
-                Resources["AccentOrange"] = Hex("#26C6DA");
-                Resources["AccentPurple"] = Hex("#40C4FF");
-                Resources["AccentPLabel"] = Hex("#80D8FF");
-                Resources["AccentTeal"] = Hex("#18FFFF");
-                Resources["AccentELabel"] = Hex("#84FFFF");
-                break;
-
-            case HudTheme.MatrixGreen:
-                Resources["TextMain"] = Hex("#DCFFE6");
-                Resources["TextMuted"] = Hex("#86EFAC");
-                Resources["AccentBlue"] = Hex("#39FF14");
-                Resources["GraphFillBrush"] = Hex("#3039FF14");
-                Resources["AccentOrange"] = Hex("#4ADE80");
-                Resources["AccentPurple"] = Hex("#22C55E");
-                Resources["AccentPLabel"] = Hex("#86EFAC");
-                Resources["AccentTeal"] = Hex("#34D399");
-                Resources["AccentELabel"] = Hex("#6EE7B7");
-                break;
-
-            case HudTheme.FrapsYellow:
-                Resources["TextMain"] = Hex("#FFFBEB");
-                Resources["TextMuted"] = Hex("#FDE047");
-                Resources["AccentBlue"] = Hex("#FFD60A");
-                Resources["GraphFillBrush"] = Hex("#32FFD60A");
-                Resources["AccentOrange"] = Hex("#FBBF24");
-                Resources["AccentPurple"] = Hex("#FACC15");
-                Resources["AccentPLabel"] = Hex("#FEF08A");
-                Resources["AccentTeal"] = Hex("#EAB308");
-                Resources["AccentELabel"] = Hex("#FDE047");
-                break;
-
-            case HudTheme.PureWhite:
-                Resources["TextMain"] = Hex("#FFFFFF");
-                Resources["TextMuted"] = Hex("#E2E8F0");
-                Resources["AccentBlue"] = Hex("#FFFFFF");
-                Resources["GraphFillBrush"] = Hex("#28FFFFFF");
-                Resources["AccentOrange"] = Hex("#F8FAFC");
-                Resources["AccentPurple"] = Hex("#F1F5F9");
-                Resources["AccentPLabel"] = Hex("#FFFFFF");
-                Resources["AccentTeal"] = Hex("#E2E8F0");
-                Resources["AccentELabel"] = Hex("#F8FAFC");
-                break;
-
-            case HudTheme.Classic:
-            default:
-                Resources["TextMain"] = Hex("#FFFFFF");
-                Resources["TextMuted"] = Hex("#CBD5E1");
-                Resources["AccentBlue"] = Hex("#38BDF8");
-                Resources["GraphFillBrush"] = Hex("#3038BDF8");
-                Resources["AccentOrange"] = Hex("#FF9F43");
-                Resources["AccentPurple"] = Hex("#93A3FF");
-                Resources["AccentPLabel"] = Hex("#B8C4FF");
-                Resources["AccentTeal"] = Hex("#2DD4BF");
-                Resources["AccentELabel"] = Hex("#5EEAD4");
-                break;
-        }
+        Resources["TextMain"] = Hex(mainHex);
+        Resources["TextMuted"] = Hex(mutedHex);
+        Resources["AccentBlue"] = Hex(fpsHex);
+        Resources["GraphFillBrush"] = ScaledBorderHex("#32" + fpsHex.TrimStart('#'), 1.0);
+        Resources["AccentOrange"] = Hex(gpuHex);
+        Resources["AccentPurple"] = Hex(cpuHex);
+        Resources["AccentPLabel"] = Hex(pLabelHex);
+        Resources["AccentTeal"] = Hex(eCoreHex);
+        Resources["AccentELabel"] = Hex(eLabelHex);
 
         // Semantic thermal alert colors (CPU/GPU °C only)
         Resources["TempCool"] = Hex("#4ADE80");

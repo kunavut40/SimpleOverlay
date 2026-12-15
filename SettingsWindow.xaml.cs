@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using SimpleOverlay.Services;
 
@@ -6,6 +8,24 @@ namespace SimpleOverlay;
 
 public partial class SettingsWindow : Window
 {
+    private readonly record struct ThemeOption(HudTheme Theme, string Label, string C1, string C2, string C3, string C4);
+
+    private static readonly ThemeOption[] ThemeOptions =
+    {
+        new(HudTheme.Classic,     "Classic",      "#38BDF8", "#FF9F43", "#93A3FF", "#2DD4BF"),
+        new(HudTheme.MsiPro,      "MSI Pro",      "#FFD60A", "#FF6B1A", "#38BDF8", "#A3E635"),
+        new(HudTheme.CyberNeon,   "Cyber Neon",   "#00F0FF", "#FF2E97", "#FCEE0A", "#C084FC"),
+        new(HudTheme.Tactical,    "Tactical",     "#4ADE80", "#FACC15", "#38BDF8", "#FB7185"),
+        new(HudTheme.CrimsonRog,  "Crimson ROG",  "#FF4D6D", "#FFB703", "#4CC9F0", "#E879F9"),
+        new(HudTheme.ArcticFrost, "Arctic Frost", "#7DD3FC", "#FDBA74", "#C4B5FD", "#6EE7B7"),
+        new(HudTheme.MiamiSunset, "Miami Sunset", "#FF6B9D", "#FF9E00", "#00E5FF", "#C084FC"),
+        new(HudTheme.Emerald,     "Emerald",      "#34D399", "#FBBF24", "#60A5FA", "#F472B6"),
+        new(HudTheme.SolarGold,   "Solar Gold",   "#FBBF24", "#FB7185", "#34D399", "#60A5FA"),
+        new(HudTheme.TokyoSynth,  "Tokyo Synth",  "#C084FC", "#FB923C", "#22D3EE", "#F472B6"),
+        new(HudTheme.NordAurora,  "Nord Aurora",  "#88C0D0", "#EBCB8B", "#C9A4C2", "#A3BE8C"),
+        new(HudTheme.SakuraMint,  "Sakura Mint",  "#F9A8D4", "#FDE047", "#93C5FD", "#5EEAD4")
+    };
+
     private readonly HudSettings _settings;
     private readonly Action _onSettingsChanged;
     private readonly Action<OverlayCorner> _onSnapCorner;
@@ -14,14 +34,19 @@ public partial class SettingsWindow : Window
     private readonly Action<bool> _onTriggerCharacterAnim;
     private readonly Func<UpdateCheckResult, IProgress<string>, Task<(bool Ok, string Message)>> _onInstallUpdate;
 
+    private readonly Dictionary<HudTheme, System.Windows.Controls.Button> _themeButtons = new();
     private UpdateCheckResult? _pendingRelease;
     private bool _isUpdating;
     private bool _loading = true;
 
     private static readonly SolidColorBrush ActiveBg = new(System.Windows.Media.Color.FromRgb(14, 165, 233));
+    private static readonly SolidColorBrush ActiveSoftBg = new(System.Windows.Media.Color.FromArgb(46, 56, 189, 248));
     private static readonly SolidColorBrush ActiveBorder = new(System.Windows.Media.Color.FromRgb(56, 189, 248));
-    private static readonly SolidColorBrush InactiveBg = new(System.Windows.Media.Color.FromRgb(34, 41, 56));
-    private static readonly SolidColorBrush InactiveBorder = new(System.Windows.Media.Color.FromArgb(42, 255, 255, 255));
+    private static readonly SolidColorBrush InactiveBg = new(System.Windows.Media.Color.FromRgb(28, 37, 54));
+    private static readonly SolidColorBrush InactiveBorder = new(System.Windows.Media.Color.FromArgb(36, 255, 255, 255));
+    private static readonly SolidColorBrush TabActiveBg = new(System.Windows.Media.Color.FromRgb(29, 43, 66));
+    private static readonly SolidColorBrush TabActiveFg = new(System.Windows.Media.Color.FromRgb(248, 250, 252));
+    private static readonly SolidColorBrush TabInactiveFg = new(System.Windows.Media.Color.FromRgb(148, 163, 184));
 
     public SettingsWindow(
         HudSettings settings,
@@ -44,7 +69,9 @@ public partial class SettingsWindow : Window
         _pendingRelease = initialUpdateResult;
 
         InitializeComponent();
+        BuildThemeGrid();
         TxtAppVersion.Text = UpdateService.GetCurrentVersionString();
+        SwitchTab(0);
         SyncFromSettings();
 
         if (_pendingRelease != null)
@@ -52,6 +79,101 @@ public partial class SettingsWindow : Window
             ApplyUpdateCheckUi(_pendingRelease);
         }
     }
+
+    private void BuildThemeGrid()
+    {
+        ThemeGrid.Children.Clear();
+        _themeButtons.Clear();
+
+        var pillStyle = (Style)FindResource("PillBtn");
+
+        static SolidColorBrush HexBrush(string hex)
+        {
+            var br = new SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex));
+            br.Freeze();
+            return br;
+        }
+
+        foreach (var opt in ThemeOptions)
+        {
+            var dots = new StackPanel
+            {
+                Orientation = System.Windows.Controls.Orientation.Horizontal,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 4)
+            };
+
+            foreach (string c in new[] { opt.C1, opt.C2, opt.C3, opt.C4 })
+            {
+                dots.Children.Add(new Border
+                {
+                    Width = 14,
+                    Height = 5,
+                    CornerRadius = new CornerRadius(2.5),
+                    Background = HexBrush(c),
+                    Margin = new Thickness(1.5, 0, 1.5, 0)
+                });
+            }
+
+            var content = new StackPanel { HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+            content.Children.Add(dots);
+            content.Children.Add(new TextBlock
+            {
+                Text = opt.Label,
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(241, 245, 249)),
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center
+            });
+
+            var btn = new System.Windows.Controls.Button
+            {
+                Style = pillStyle,
+                Content = content,
+                Padding = new Thickness(6, 6, 6, 6),
+                Margin = new Thickness(2.5)
+            };
+
+            var capturedTheme = opt.Theme;
+            btn.Click += (_, _) =>
+            {
+                _settings.Theme = capturedTheme;
+                ApplyAndNotify(animateCharacter: true, reverseDirection: true);
+            };
+
+            ThemeGrid.Children.Add(btn);
+            _themeButtons[opt.Theme] = btn;
+        }
+    }
+
+    private void SwitchTab(int tabIdx)
+    {
+        PanelTabAppearance.Visibility = tabIdx == 0 ? Visibility.Visible : Visibility.Collapsed;
+        PanelTabDisplay.Visibility = tabIdx == 1 ? Visibility.Visible : Visibility.Collapsed;
+        PanelTabSystem.Visibility = tabIdx == 2 ? Visibility.Visible : Visibility.Collapsed;
+
+        SetTabStyle(BtnTabAppearance, tabIdx == 0);
+        SetTabStyle(BtnTabDisplay, tabIdx == 1);
+        SetTabStyle(BtnTabSystem, tabIdx == 2);
+    }
+
+    private static void SetTabStyle(System.Windows.Controls.Button btn, bool active)
+    {
+        btn.Background = active ? TabActiveBg : System.Windows.Media.Brushes.Transparent;
+        btn.Foreground = active ? TabActiveFg : TabInactiveFg;
+    }
+
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            try { DragMove(); } catch { }
+        }
+    }
+
+    private void BtnTabAppearance_Click(object sender, RoutedEventArgs e) => SwitchTab(0);
+    private void BtnTabDisplay_Click(object sender, RoutedEventArgs e) => SwitchTab(1);
+    private void BtnTabSystem_Click(object sender, RoutedEventArgs e) => SwitchTab(2);
 
     public void SyncFromSettings()
     {
@@ -93,20 +215,19 @@ public partial class SettingsWindow : Window
 
     public void TriggerUpdateCheckFromExternal()
     {
+        SwitchTab(2);
         _ = CheckUpdatesAsync();
     }
 
     private void RefreshHighlights()
     {
-        SetActive(BtnLayoutPill, _settings.LayoutMode == HudLayoutMode.MicroPill);
-        SetActive(BtnLayoutHud, _settings.LayoutMode != HudLayoutMode.MicroPill);
+        SetActive(BtnLayoutPill, _settings.LayoutMode == HudLayoutMode.MicroPill, soft: true);
+        SetActive(BtnLayoutHud, _settings.LayoutMode != HudLayoutMode.MicroPill, soft: true);
 
-        SetActive(BtnThemeClassic, _settings.Theme == HudTheme.Classic);
-        SetActive(BtnThemeOrange, _settings.Theme == HudTheme.AfterburnerOrange);
-        SetActive(BtnThemeCyan, _settings.Theme == HudTheme.RivaCyan);
-        SetActive(BtnThemeGreen, _settings.Theme == HudTheme.MatrixGreen);
-        SetActive(BtnThemeYellow, _settings.Theme == HudTheme.FrapsYellow);
-        SetActive(BtnThemeWhite, _settings.Theme == HudTheme.PureWhite);
+        foreach (var (theme, btn) in _themeButtons)
+        {
+            SetActive(btn, _settings.Theme == theme, soft: true);
+        }
 
         SetActive(BtnFontSharp, _settings.CrispTextMode);
         SetActive(BtnFontSmooth, !_settings.CrispTextMode);
@@ -125,9 +246,9 @@ public partial class SettingsWindow : Window
         SetActive(BtnCharSnorlax, _settings.SelectedCharacter == OverlayCharacter.SnorlaxXmas);
     }
 
-    private static void SetActive(System.Windows.Controls.Button btn, bool active)
+    private static void SetActive(System.Windows.Controls.Button btn, bool active, bool soft = false)
     {
-        btn.Background = active ? ActiveBg : InactiveBg;
+        btn.Background = active ? (soft ? ActiveSoftBg : ActiveBg) : InactiveBg;
         btn.BorderBrush = active ? ActiveBorder : InactiveBorder;
     }
 
@@ -142,14 +263,6 @@ public partial class SettingsWindow : Window
     // Layout Presets
     private void BtnLayoutPill_Click(object sender, RoutedEventArgs e) { _settings.LayoutMode = HudLayoutMode.MicroPill; ApplyAndNotify(); }
     private void BtnLayoutHud_Click(object sender, RoutedEventArgs e) { _settings.LayoutMode = HudLayoutMode.CompactHud; ApplyAndNotify(); }
-
-    // 6 MSI Afterburner Text Color Themes
-    private void BtnThemeClassic_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Classic; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeOrange_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.AfterburnerOrange; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeCyan_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.RivaCyan; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeGreen_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.MatrixGreen; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeYellow_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.FrapsYellow; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeWhite_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.PureWhite; ApplyAndNotify(true, reverseDirection: true); }
 
     private void SliderOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {

@@ -8,20 +8,26 @@ public enum HudLayoutMode
 {
     MicroPill,
     CompactHud,
-    TextOnlyOsd // kept for legacy JSON compatibility; maps cleanly to borderless CompactHud
+    TextOnlyOsd // legacy JSON compatibility -> maps to CompactHud
 }
 
 /// <summary>
-/// MSI Afterburner-inspired high-visibility text color themes (never black text).
+/// 12 curated multi-color 5-zone OSD text themes (zero black text, distinct color separation).
 /// </summary>
 public enum HudTheme
 {
-    Classic = 0,          // Multi-color (White + Sky + Orange + Indigo + Teal)
-    AfterburnerOrange = 1,// Iconic MSI Afterburner orange/amber text
-    RivaCyan = 2,         // Classic RivaTuner electric cyan text
-    MatrixGreen = 3,      // Bright neon green FPS HUD text
-    FrapsYellow = 4,      // High-visibility Fraps yellow text
-    PureWhite = 5         // Minimal pure crisp white text
+    Classic = 0,       // Sky / Orange / Indigo / Mint
+    MsiPro = 1,        // Yellow / MSI Orange / Sky / Lime
+    CyberNeon = 2,     // Neon Cyan / Hot Pink / Cyber Yellow / Violet
+    Tactical = 3,      // Radar Green / Gold / Cyan / Coral
+    CrimsonRog = 4,    // Crimson Red / Gold / Ice Cyan / Fuchsia
+    ArcticFrost = 5,   // Ice Blue / Apricot / Lavender / Soft Mint
+    MiamiSunset = 6,   // Hot Rose / Tangerine / Aqua / Orchid
+    Emerald = 7,       // Emerald / Amber / Cobalt / Blossom
+    SolarGold = 8,     // Solar Gold / Ruby Rose / Jade / Azure
+    TokyoSynth = 9,    // Neon Purple / Sunset / Electric Cyan / Sakura
+    NordAurora = 10,   // Frost Blue / Aurora Gold / Plum / Sage
+    SakuraMint = 11    // Sakura Pink / Lemon / Baby Blue / Mint
 }
 
 public enum OverlayCharacter
@@ -36,7 +42,7 @@ public sealed class HudSettings
 {
     public int SettingsVersion { get; set; } = 4;
 
-    // Layout Preset (1. Micro Pill, 2. Compact OSD)
+    // Layout Preset
     public HudLayoutMode LayoutMode { get; set; } = HudLayoutMode.CompactHud;
 
     // Position & Scale
@@ -48,9 +54,9 @@ public sealed class HudSettings
     public bool EdgeSnapEnabled { get; set; } = true;
     public bool TopEdgeFit { get; set; } = true;
 
-    // Appearance (MSI Afterburner Text Color Themes + 0% Clean Transparent Background by default)
+    // Appearance (12 Multi-Color Text Themes + 0% Transparent OSD default)
     public HudTheme Theme { get; set; } = HudTheme.Classic;
-    public double BackgroundOpacity { get; set; } = 0.00; // 0.00 (transparent OSD) .. 0.90
+    public double BackgroundOpacity { get; set; } = 0.00; // 0.00 .. 0.90
     public double TextOpacity { get; set; } = 1.00;       // 0.40 .. 1.00
     public bool CrispTextMode { get; set; } = true;       // true = Sharp Display, false = Smooth Ideal
     public bool TextOutlineShadow { get; set; } = false;  // optional crisp shadow for bright scenes
@@ -97,7 +103,7 @@ public static class SettingsService
                     {
                         if (s.LayoutMode == HudLayoutMode.TextOnlyOsd)
                             s.LayoutMode = HudLayoutMode.CompactHud;
-                        s.BackgroundOpacity = 0.00; // Clean transparent OSD default for 2A
+                        s.BackgroundOpacity = 0.00;
                         s.Theme = HudTheme.Classic;
                         s.TopEdgeFit = true;
                         s.TextOpacity = 1.00;

@@ -54,13 +54,19 @@ public sealed class TrayService : IDisposable
         layoutMenu.DropDownItems.Add("2. Compact OSD (แนวตั้งไร้พื้นหลัง)", null, (_, _) => LayoutChanged?.Invoke(HudLayoutMode.CompactHud));
         menu.Items.Add(layoutMenu);
 
-        var themeMenu = new WinForms.ToolStripMenuItem("สีตัวอักษร (Text Theme)");
-        themeMenu.DropDownItems.Add("สีต้นแบบ (Classic Multi)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Classic));
-        themeMenu.DropDownItems.Add("ส้ม MSI Afterburner", null, (_, _) => ThemeChanged?.Invoke(HudTheme.AfterburnerOrange));
-        themeMenu.DropDownItems.Add("ฟ้า RivaTuner (Cyan)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.RivaCyan));
-        themeMenu.DropDownItems.Add("เขียว FPS (Matrix Green)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.MatrixGreen));
-        themeMenu.DropDownItems.Add("เหลือง Fraps (Yellow)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.FrapsYellow));
-        themeMenu.DropDownItems.Add("ขาวล้วน (Pure White)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.PureWhite));
+        var themeMenu = new WinForms.ToolStripMenuItem("ธีมสีตัวอักษร (12 ธีม)");
+        themeMenu.DropDownItems.Add("1. Classic (ต้นแบบ)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Classic));
+        themeMenu.DropDownItems.Add("2. MSI Pro (Afterburner)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.MsiPro));
+        themeMenu.DropDownItems.Add("3. Cyber Neon", null, (_, _) => ThemeChanged?.Invoke(HudTheme.CyberNeon));
+        themeMenu.DropDownItems.Add("4. Tactical (Esports)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Tactical));
+        themeMenu.DropDownItems.Add("5. Crimson ROG", null, (_, _) => ThemeChanged?.Invoke(HudTheme.CrimsonRog));
+        themeMenu.DropDownItems.Add("6. Arctic Frost", null, (_, _) => ThemeChanged?.Invoke(HudTheme.ArcticFrost));
+        themeMenu.DropDownItems.Add("7. Miami Sunset", null, (_, _) => ThemeChanged?.Invoke(HudTheme.MiamiSunset));
+        themeMenu.DropDownItems.Add("8. Emerald", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Emerald));
+        themeMenu.DropDownItems.Add("9. Solar Gold", null, (_, _) => ThemeChanged?.Invoke(HudTheme.SolarGold));
+        themeMenu.DropDownItems.Add("10. Tokyo Synth", null, (_, _) => ThemeChanged?.Invoke(HudTheme.TokyoSynth));
+        themeMenu.DropDownItems.Add("11. Nord Aurora", null, (_, _) => ThemeChanged?.Invoke(HudTheme.NordAurora));
+        themeMenu.DropDownItems.Add("12. Sakura Mint", null, (_, _) => ThemeChanged?.Invoke(HudTheme.SakuraMint));
         menu.Items.Add(themeMenu);
 
         var posMenu = new WinForms.ToolStripMenuItem("จัดชิดขอบจอ (Fit Edge)");
