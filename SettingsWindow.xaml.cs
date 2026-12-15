@@ -61,9 +61,13 @@ public partial class SettingsWindow : Window
             SliderOpacity.Value = Math.Round(_settings.BackgroundOpacity * 100);
             TxtOpacityVal.Text = $"{Math.Round(_settings.BackgroundOpacity * 100)}%";
 
+            SliderTextOpacity.Value = Math.Round(_settings.TextOpacity * 100);
+            TxtTextOpacityVal.Text = $"{Math.Round(_settings.TextOpacity * 100)}%";
+
             SliderScale.Value = Math.Round(_settings.Scale * 100);
             TxtScaleVal.Text = $"{Math.Round(_settings.Scale * 100)}%";
 
+            ChkTextOutline.IsChecked = _settings.TextOutlineShadow;
             ChkTopEdgeFit.IsChecked = _settings.TopEdgeFit;
             ChkEdgeSnap.IsChecked = _settings.EdgeSnapEnabled;
 
@@ -98,13 +102,11 @@ public partial class SettingsWindow : Window
         SetActive(BtnLayoutHud, _settings.LayoutMode == HudLayoutMode.CompactHud);
         SetActive(BtnLayoutOsd, _settings.LayoutMode == HudLayoutMode.TextOnlyOsd);
 
-        SetActive(BtnThemeWhite, _settings.Theme == HudTheme.White);
-        SetActive(BtnThemeGray, _settings.Theme == HudTheme.Gray);
         SetActive(BtnThemeBlack, _settings.Theme == HudTheme.Black);
-        SetActive(BtnThemeNavy, _settings.Theme == HudTheme.Navy);
-        SetActive(BtnThemeEmerald, _settings.Theme == HudTheme.Emerald);
-        SetActive(BtnThemeCrimson, _settings.Theme == HudTheme.Crimson);
-        SetActive(BtnThemeAmber, _settings.Theme == HudTheme.Amber);
+        SetActive(BtnThemeWhite, _settings.Theme == HudTheme.White);
+
+        SetActive(BtnFontSharp, _settings.CrispTextMode);
+        SetActive(BtnFontSmooth, !_settings.CrispTextMode);
 
         SetActive(BtnCorner0, _settings.CornerRadius <= 1);
         SetActive(BtnCorner6, _settings.CornerRadius > 1 && _settings.CornerRadius <= 8);
@@ -139,20 +141,23 @@ public partial class SettingsWindow : Window
     private void BtnLayoutHud_Click(object sender, RoutedEventArgs e) { _settings.LayoutMode = HudLayoutMode.CompactHud; ApplyAndNotify(); }
     private void BtnLayoutOsd_Click(object sender, RoutedEventArgs e) { _settings.LayoutMode = HudLayoutMode.TextOnlyOsd; ApplyAndNotify(); }
 
-    // 7 Themes
-    private void BtnThemeWhite_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.White; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeGray_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Gray; ApplyAndNotify(true, reverseDirection: true); }
+    // 2 Themes (Black & White)
     private void BtnThemeBlack_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Black; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeNavy_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Navy; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeEmerald_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Emerald; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeCrimson_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Crimson; ApplyAndNotify(true, reverseDirection: true); }
-    private void BtnThemeAmber_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.Amber; ApplyAndNotify(true, reverseDirection: true); }
+    private void BtnThemeWhite_Click(object sender, RoutedEventArgs e) { _settings.Theme = HudTheme.White; ApplyAndNotify(true, reverseDirection: true); }
 
     private void SliderOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_loading || !IsInitialized || TxtOpacityVal == null) return;
         _settings.BackgroundOpacity = Math.Clamp(e.NewValue / 100.0, 0.0, 0.95);
         TxtOpacityVal.Text = $"{Math.Round(e.NewValue)}%";
+        ApplyAndNotify();
+    }
+
+    private void SliderTextOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading || !IsInitialized || TxtTextOpacityVal == null) return;
+        _settings.TextOpacity = Math.Clamp(e.NewValue / 100.0, 0.40, 1.00);
+        TxtTextOpacityVal.Text = $"{Math.Round(e.NewValue)}%";
         ApplyAndNotify();
     }
 
@@ -163,6 +168,9 @@ public partial class SettingsWindow : Window
         TxtScaleVal.Text = $"{Math.Round(e.NewValue)}%";
         ApplyAndNotify();
     }
+
+    private void BtnFontSharp_Click(object sender, RoutedEventArgs e) { _settings.CrispTextMode = true; ApplyAndNotify(); }
+    private void BtnFontSmooth_Click(object sender, RoutedEventArgs e) { _settings.CrispTextMode = false; ApplyAndNotify(); }
 
     private void BtnCorner0_Click(object sender, RoutedEventArgs e) { _settings.CornerRadius = 0; ApplyAndNotify(); }
     private void BtnCorner6_Click(object sender, RoutedEventArgs e) { _settings.CornerRadius = 6; ApplyAndNotify(); }
@@ -188,7 +196,9 @@ public partial class SettingsWindow : Window
     {
         if (_loading || !IsInitialized) return;
         bool turnedOnChar = !_settings.ShowBottomCharacter && ChkShowCharacter.IsChecked == true;
+        bool turnedOnTopFit = !_settings.TopEdgeFit && ChkTopEdgeFit.IsChecked == true;
 
+        _settings.TextOutlineShadow = ChkTextOutline.IsChecked == true;
         _settings.TopEdgeFit = ChkTopEdgeFit.IsChecked == true;
         _settings.EdgeSnapEnabled = ChkEdgeSnap.IsChecked == true;
         _settings.ShowFrametimeGraph = ChkShowGraph.IsChecked == true;
@@ -200,6 +210,15 @@ public partial class SettingsWindow : Window
         _settings.ThermalAlertColors = ChkThermalColors.IsChecked == true;
         _settings.AutoCheckUpdates = ChkAutoCheckUpd.IsChecked == true;
         _settings.AutoInstallUpdates = ChkAutoInstallUpd.IsChecked == true;
+
+        if (turnedOnTopFit)
+        {
+            _onSnapCorner(_settings.Corner is OverlayCorner.TopCenter or OverlayCorner.TopRight
+                ? _settings.Corner
+                : OverlayCorner.TopLeft);
+            return;
+        }
+
         ApplyAndNotify(turnedOnChar);
     }
 

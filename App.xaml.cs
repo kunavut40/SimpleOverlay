@@ -18,6 +18,9 @@ public partial class App : System.Windows.Application
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
 
+        // Clean up leftover DLLs from older non-single-file versions automatically
+        UpdateService.CleanupLegacyRuntimeFiles();
+
         if (e.Args.Any(a => a.Equals("--diag", StringComparison.OrdinalIgnoreCase)))
         {
             RunDiagnosticsAndExit();

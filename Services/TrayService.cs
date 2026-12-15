@@ -55,14 +55,9 @@ public sealed class TrayService : IDisposable
         layoutMenu.DropDownItems.Add("2B. Text-Only OSD (ไร้กรอบ)", null, (_, _) => LayoutChanged?.Invoke(HudLayoutMode.TextOnlyOsd));
         menu.Items.Add(layoutMenu);
 
-        var themeMenu = new WinForms.ToolStripMenuItem("ธีมสี (7 ธีม)");
-        themeMenu.DropDownItems.Add("ขาว (White)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.White));
-        themeMenu.DropDownItems.Add("เทา (Gray)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Gray));
+        var themeMenu = new WinForms.ToolStripMenuItem("ธีมสี (Theme)");
         themeMenu.DropDownItems.Add("ดำ (Black)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Black));
-        themeMenu.DropDownItems.Add("น้ำเงินเข้ม (Navy)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Navy));
-        themeMenu.DropDownItems.Add("เขียวมรกต (Emerald)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Emerald));
-        themeMenu.DropDownItems.Add("แดงเข้ม (Crimson)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Crimson));
-        themeMenu.DropDownItems.Add("ทองอำพัน (Amber)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.Amber));
+        themeMenu.DropDownItems.Add("ขาว (White)", null, (_, _) => ThemeChanged?.Invoke(HudTheme.White));
         menu.Items.Add(themeMenu);
 
         var posMenu = new WinForms.ToolStripMenuItem("จัดชิดขอบจอ (Fit Edge)");

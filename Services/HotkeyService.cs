@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 
@@ -9,7 +8,8 @@ namespace SimpleOverlay.Services;
 ///   F8  -> Open / Focus Settings window
 ///   F9  -> Show / Hide Overlay
 ///   F10 -> Toggle Drag / Move Mode
-/// Uses RegisterHotKey with a WH_KEYBOARD_LL fallback.
+/// Always installs both RegisterHotKey and WH_KEYBOARD_LL (deduplicated via debounce)
+/// so F8/F9/F10 respond reliably across games, full-screen apps, and single-file builds.
 /// </summary>
 public sealed class HotkeyService : IDisposable
 {
@@ -72,10 +72,9 @@ public sealed class HotkeyService : IDisposable
         _registeredF9 = RegisterHotKey(_hwnd, HotkeyToggleId, ModNoRepeat, VkF9);
         _registeredF10 = RegisterHotKey(_hwnd, HotkeyMoveId, ModNoRepeat, VkF10);
 
-        if (!_registeredF8 || !_registeredF9 || !_registeredF10)
-        {
-            InstallLowLevelHook();
-        }
+        // Always install the low-level hook alongside RegisterHotKey so key presses
+        // are caught reliably even if another app or game swallows WM_HOTKEY.
+        InstallLowLevelHook();
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -105,10 +104,12 @@ public sealed class HotkeyService : IDisposable
     private void InstallLowLevelHook()
     {
         _hookProc = HookCallback;
-        using var curProcess = Process.GetCurrentProcess();
-        using var curModule = curProcess.MainModule;
-        IntPtr hMod = GetModuleHandle(curModule?.ModuleName);
+        IntPtr hMod = GetModuleHandle(null);
         _hookId = SetWindowsHookEx(WhKeyboardLl, _hookProc, hMod, 0);
+        if (_hookId == IntPtr.Zero)
+        {
+            _hookId = SetWindowsHookEx(WhKeyboardLl, _hookProc, IntPtr.Zero, 0);
+        }
     }
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
@@ -116,11 +117,11 @@ public sealed class HotkeyService : IDisposable
         if (nCode >= 0 && (wParam == (IntPtr)WmKeyDown || wParam == (IntPtr)WmSysKeyDown))
         {
             int vkCode = Marshal.ReadInt32(lParam);
-            if (vkCode == VkF8 && !_registeredF8)
+            if (vkCode == VkF8)
                 FireDebounced(ref _lastF8Ticks, SettingsRequested);
-            else if (vkCode == VkF9 && !_registeredF9)
+            else if (vkCode == VkF9)
                 FireDebounced(ref _lastF9Ticks, ToggleRequested);
-            else if (vkCode == VkF10 && !_registeredF10)
+            else if (vkCode == VkF10)
                 FireDebounced(ref _lastF10Ticks, MoveModeToggleRequested);
         }
         return CallNextHookEx(_hookId, nCode, wParam, lParam);
@@ -129,7 +130,7 @@ public sealed class HotkeyService : IDisposable
     private static void FireDebounced(ref long lastTicks, Action? evt)
     {
         long now = Environment.TickCount64;
-        if (now - lastTicks < 180) return;
+        if (now - lastTicks < 220) return;
         lastTicks = now;
         evt?.Invoke();
     }

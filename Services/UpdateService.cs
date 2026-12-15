@@ -185,6 +185,18 @@ Start-Sleep -Milliseconds 350
 $src = '{sourceDir.Replace("'", "''")}'
 $dst = '{appDir.Replace("'", "''")}'
 
+# Remove obsolete DLLs/folders from previous multi-file versions while keeping user files
+$isSourceRepo = (Test-Path (Join-Path $dst '.git')) -or (Test-Path (Join-Path $dst 'SimpleOverlay.csproj'))
+if (-not $isSourceRepo) {{
+    Get-ChildItem -Path $dst -Force | ForEach-Object {{
+        if ($_.Name -ieq 'simpleoverlay_settings.json' -or
+            $_.Name -like 'Run-SimpleOverlay*.bat' -or
+            $_.Name -ieq 'simpleoverlay_error.log' -or
+            $_.Name -ieq 'simpleoverlay_diag.txt') {{ return }}
+        Remove-Item -Path $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+    }}
+}}
+
 Get-ChildItem -Path $src -Force | ForEach-Object {{
     if ($_.Name -ieq 'simpleoverlay_settings.json') {{ return }}
     Copy-Item -Path $_.FullName -Destination $dst -Recurse -Force
@@ -210,6 +222,78 @@ Remove-Item -Path '{tempRoot.Replace("'", "''")}' -Recurse -Force
         catch (Exception ex)
         {
             return (false, $"อัปเดตไม่สำเร็จ: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Removes obsolete multi-file .NET runtime DLLs and locale folders left over from older versions
+    /// when running as a single-file bundle. Safely skips source code directories.
+    /// </summary>
+    public static void CleanupLegacyRuntimeFiles()
+    {
+        try
+        {
+            string appDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (string.IsNullOrWhiteSpace(appDir) || !Directory.Exists(appDir)) return;
+
+            // Never touch a source repo or root folder containing .git / .csproj
+            if (Directory.Exists(Path.Combine(appDir, ".git")) ||
+                File.Exists(Path.Combine(appDir, "SimpleOverlay.csproj")))
+            {
+                return;
+            }
+
+            // Only run cleanup when executing as a single-file bundle (Assembly.Location is empty)
+            if (!string.IsNullOrEmpty(Assembly.GetExecutingAssembly().Location))
+            {
+                return;
+            }
+
+            var preserveNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "SimpleOverlay.exe",
+                "simpleoverlay_settings.json",
+                "simpleoverlay_error.log",
+                "simpleoverlay_diag.txt",
+                "Run-SimpleOverlay.bat",
+                "Run-SimpleOverlay-Admin.bat"
+            };
+
+            var legacyDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "amd64", "x86", "x64", "arm64", "runtimes",
+                "cs", "de", "es", "fr", "it", "ja", "ko", "pl", "pt-BR", "ru", "tr", "zh-Hans", "zh-Hant"
+            };
+
+            foreach (string file in Directory.GetFiles(appDir))
+            {
+                string name = Path.GetFileName(file);
+                if (preserveNames.Contains(name)) continue;
+
+                string ext = Path.GetExtension(name);
+                if (ext.Equals(".dll", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".pdb", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".xml", StringComparison.OrdinalIgnoreCase) ||
+                    name.EndsWith(".deps.json", StringComparison.OrdinalIgnoreCase) ||
+                    name.EndsWith(".runtimeconfig.json", StringComparison.OrdinalIgnoreCase) ||
+                    name.Equals("createdump.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(file); } catch { }
+                }
+            }
+
+            foreach (string dir in Directory.GetDirectories(appDir))
+            {
+                string name = Path.GetFileName(dir);
+                if (legacyDirs.Contains(name))
+                {
+                    try { Directory.Delete(dir, recursive: true); } catch { }
+                }
+            }
+        }
+        catch
+        {
+            // never block startup
         }
     }
 

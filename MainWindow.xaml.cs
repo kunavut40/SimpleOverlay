@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using SimpleOverlay.Models;
@@ -88,7 +89,7 @@ public partial class MainWindow : Window
     private readonly Dictionary<int, Border> _eCorePillBars = new();
     private readonly List<Border> _gpuCardBars = new();
     private readonly List<Border> _gpuPillBars = new();
-    private readonly double[] _gpuHistory = new double[8];
+    private readonly double[] _gpuHistory = new double[20];
 
     private bool _isVisible = true;
     private bool _isMoveMode;
@@ -194,13 +195,24 @@ public partial class MainWindow : Window
         {
             Left = _settings.Left;
             Top = _settings.Top;
-            SnapAndClampToScreen(enableMagnet: false);
+            SnapAndClampToScreen(enableMagnet: _settings.EdgeSnapEnabled);
         }
         else
         {
             ApplyCornerPosition();
         }
         UpdateBorderStyle();
+
+        // Re-apply after initial measure pass so ActualWidth/ActualHeight are exact for TopCenter/TopRight
+        Dispatcher.BeginInvoke(() =>
+        {
+            UpdateLayout();
+            if (_settings.UseCustomPosition)
+                SnapAndClampToScreen(enableMagnet: _settings.EdgeSnapEnabled);
+            else
+                ApplyCornerPosition();
+            UpdateBorderStyle();
+        }, DispatcherPriority.Loaded);
 
         if (_settings.AutoCheckUpdates)
         {
@@ -611,6 +623,9 @@ public partial class MainWindow : Window
         _settings.TopEdgeFit = d.TopEdgeFit;
         _settings.Theme = d.Theme;
         _settings.BackgroundOpacity = d.BackgroundOpacity;
+        _settings.TextOpacity = d.TextOpacity;
+        _settings.CrispTextMode = d.CrispTextMode;
+        _settings.TextOutlineShadow = d.TextOutlineShadow;
         _settings.CornerRadius = d.CornerRadius;
         _settings.ShowFrametimeGraph = d.ShowFrametimeGraph;
         _settings.ShowCoresGraph = d.ShowCoresGraph;
@@ -673,7 +688,7 @@ public partial class MainWindow : Window
         TxtPillEClock.Visibility = clockVis;
         TxtPillGpuClock.Visibility = clockVis;
 
-        // Card toggles
+        // Card toggles + dynamic width collapse when bar graphs are turned off
         GraphCanvas.Visibility = _settings.ShowFrametimeGraph ? Visibility.Visible : Visibility.Collapsed;
         SectionLoadGraphs.Visibility = (_settings.ShowCoresGraph || _settings.ShowClock) ? Visibility.Visible : Visibility.Collapsed;
         PCoresBarsPanel.Visibility = _settings.ShowCoresGraph ? Visibility.Visible : Visibility.Collapsed;
@@ -683,11 +698,54 @@ public partial class MainWindow : Window
         TxtEClock.Visibility = clockVis;
         TxtGpuClock.Visibility = clockVis;
 
+        if (_settings.ShowCoresGraph)
+        {
+            PanelCard.Width = 304;
+            PanelCard.MinWidth = 304;
+            ColPMid.Width = new GridLength(1, GridUnitType.Star);
+            ColEMid.Width = new GridLength(1, GridUnitType.Star);
+            ColGMid.Width = new GridLength(1, GridUnitType.Star);
+            PanelPRight.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
+            PanelERight.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
+            PanelGRight.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
+        }
+        else
+        {
+            // Shrink horizontally and pull P/E/GPU numbers neatly to the left to eliminate wasted gap
+            PanelCard.Width = double.NaN;
+            PanelCard.MinWidth = _settings.ShowPower ? 246 : 204;
+            ColPMid.Width = new GridLength(6);
+            ColEMid.Width = new GridLength(6);
+            ColGMid.Width = new GridLength(6);
+            PanelPRight.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+            PanelERight.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+            PanelGRight.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
+        }
+
         SectionMemory.Visibility = _settings.ShowMemorySection ? Visibility.Visible : Visibility.Collapsed;
         MoveHintBar.Visibility = _isMoveMode ? Visibility.Visible : Visibility.Collapsed;
 
-        // Zero DropShadowEffect anywhere — keeps text 100% razor-sharp with zero halo and zero GPU shader overhead
-        ContentStack.Effect = null;
+        // Text clarity / opacity / sharpness / optional outline shadow
+        ContentStack.Opacity = Math.Clamp(_settings.TextOpacity, 0.40, 1.00);
+        TextOptions.SetTextFormattingMode(RootBorder, _settings.CrispTextMode ? TextFormattingMode.Display : TextFormattingMode.Ideal);
+        TextOptions.SetTextRenderingMode(RootBorder, TextRenderingMode.Grayscale);
+
+        if (_settings.TextOutlineShadow)
+        {
+            bool lightShadow = _settings.Theme == HudTheme.White;
+            ContentStack.Effect = new DropShadowEffect
+            {
+                Color = lightShadow ? Colors.White : Colors.Black,
+                BlurRadius = 2.0,
+                ShadowDepth = 1,
+                Direction = 315,
+                Opacity = 0.85
+            };
+        }
+        else
+        {
+            ContentStack.Effect = null;
+        }
 
         if (!_settings.ShowBottomCharacter)
         {
@@ -705,8 +763,14 @@ public partial class MainWindow : Window
         if (reposition)
         {
             UpdateLayout();
+            if (_settings.TopEdgeFit && _settings.UseCustomPosition)
+            {
+                var bounds = GetCurrentMonitorDipBounds();
+                if (Top <= bounds.Top + 32.0) Top = bounds.Top;
+            }
+
             if (_settings.UseCustomPosition)
-                SnapAndClampToScreen(enableMagnet: false);
+                SnapAndClampToScreen(enableMagnet: _settings.EdgeSnapEnabled);
             else
                 ApplyCornerPosition();
         }
@@ -726,7 +790,9 @@ public partial class MainWindow : Window
 
         if (cleanOsdSurface)
         {
-            RootBorder.Padding = isPill ? new Thickness(8, 4, 8, 4) : new Thickness(6, 4, 6, 4);
+            RootBorder.Padding = atTop
+                ? new Thickness(6, 2, 6, 4)
+                : (isPill ? new Thickness(8, 4, 8, 4) : new Thickness(6, 4, 6, 4));
             RootBorder.CornerRadius = new CornerRadius(6);
             RootBorder.BorderThickness = _isMoveMode ? new Thickness(1.5) : new Thickness(0);
             RootBorder.Background = System.Windows.Media.Brushes.Transparent;
@@ -737,17 +803,18 @@ public partial class MainWindow : Window
 
         RootBorder.SetResourceReference(Border.BackgroundProperty, "HudBg");
         RootBorder.SetResourceReference(Border.BorderBrushProperty, _isMoveMode ? "AccentBlue" : "HudBorder");
-        RootBorder.Padding = isPill ? new Thickness(14, 6, 14, 6) : new Thickness(13, 11, 13, 11);
 
         double r = isPill ? Math.Max(_settings.CornerRadius, 18) : _settings.CornerRadius;
         if (atTop)
         {
-            double bottomR = isPill ? 14 : Math.Max(r, 10);
+            RootBorder.Padding = isPill ? new Thickness(12, 4, 12, 5) : new Thickness(11, 5, 11, 8);
+            double bottomR = isPill ? 12 : Math.Max(r, 8);
             RootBorder.CornerRadius = new CornerRadius(0, 0, bottomR, bottomR);
             RootBorder.BorderThickness = _isMoveMode ? new Thickness(1.5) : new Thickness(1, 0, 1, 1);
         }
         else
         {
+            RootBorder.Padding = isPill ? new Thickness(14, 6, 14, 6) : new Thickness(12, 10, 12, 10);
             RootBorder.CornerRadius = new CornerRadius(r);
             RootBorder.BorderThickness = _isMoveMode ? new Thickness(1.5) : new Thickness(1);
         }
@@ -809,18 +876,8 @@ public partial class MainWindow : Window
         }
         else
         {
-            var (r, g, b, borderHex) = theme switch
-            {
-                HudTheme.Gray => ((byte)55, (byte)65, (byte)81, "#32FFFFFF"),
-                HudTheme.Navy => ((byte)15, (byte)23, (byte)42, "#3C38BDF8"),
-                HudTheme.Emerald => ((byte)6, (byte)36, (byte)28, "#4034D399"),
-                HudTheme.Crimson => ((byte)44, (byte)12, (byte)18, "#42FB7185"),
-                HudTheme.Amber => ((byte)42, (byte)24, (byte)8, "#42FBBF24"),
-                _ => ((byte)13, (byte)17, (byte)23, "#28FFFFFF") // Black (rgba(13,17,23))
-            };
-
-            Resources["HudBg"] = BrushOf(bgAlpha, r, g, b);
-            Resources["HudBorder"] = ScaledBorderHex(borderHex, borderScale);
+            Resources["HudBg"] = BrushOf(bgAlpha, 13, 17, 23);
+            Resources["HudBorder"] = ScaledBorderHex("#28FFFFFF", borderScale);
             Resources["DividerBrush"] = Hex("#24FFFFFF");
             Resources["TrackBg"] = Hex("#2EFFFFFF");
             Resources["GraphFillBrush"] = Hex("#3038BDF8");
@@ -872,7 +929,7 @@ public partial class MainWindow : Window
         TxtPCoresCount.Text = $"{pCores.Count}C";
         foreach (var c in pCores)
         {
-            var cardBar = CreateMiniBar(PCoresBarsPanel, "AccentPurple", width: 5, height: 14, marginRight: 2);
+            var cardBar = CreateStretchMiniBar(PCoresBarsPanel, "AccentPurple", height: 15, marginX: 1.5);
             _pCoreCardBars[c.CoreIndex] = cardBar;
 
             var pillBar = CreateMiniBar(PillPCoresBars, "AccentPurple", width: 3.5, height: 12, marginRight: 1.5);
@@ -886,7 +943,7 @@ public partial class MainWindow : Window
             TxtECoresCount.Text = $"{eCores.Count}C";
             foreach (var c in eCores)
             {
-                var cardBar = CreateMiniBar(ECoresBarsPanel, "AccentTeal", width: 4, height: 14, marginRight: 2);
+                var cardBar = CreateStretchMiniBar(ECoresBarsPanel, "AccentTeal", height: 15, marginX: 1.0);
                 _eCoreCardBars[c.CoreIndex] = cardBar;
 
                 var pillBar = CreateMiniBar(PillECoresBars, "AccentTeal", width: 3, height: 12, marginRight: 1.5);
@@ -901,9 +958,38 @@ public partial class MainWindow : Window
 
         for (int i = 0; i < _gpuHistory.Length; i++)
         {
-            _gpuCardBars.Add(CreateMiniBar(GpuBarsPanel, "AccentOrange", width: 5, height: 14, marginRight: 2));
+            _gpuCardBars.Add(CreateStretchMiniBar(GpuBarsPanel, "AccentOrange", height: 15, marginX: 0.7));
+        }
+        for (int i = 0; i < 8; i++)
+        {
             _gpuPillBars.Add(CreateMiniBar(PillGpuBars, "AccentOrange", width: 3.5, height: 12, marginRight: 1.5));
         }
+    }
+
+    private static Border CreateStretchMiniBar(System.Windows.Controls.Panel host, string accentKey, double height, double marginX)
+    {
+        var track = new Border
+        {
+            Height = height,
+            CornerRadius = new CornerRadius(1.5),
+            Margin = new Thickness(marginX, 0, marginX, 0),
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
+            ClipToBounds = true
+        };
+        track.SetResourceReference(Border.BackgroundProperty, "TrackBg");
+
+        var fill = new Border
+        {
+            Height = 2,
+            CornerRadius = new CornerRadius(1.5),
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Bottom
+        };
+        fill.SetResourceReference(Border.BackgroundProperty, accentKey);
+
+        track.Child = fill;
+        host.Children.Add(track);
+        return fill;
     }
 
     private static Border CreateMiniBar(System.Windows.Controls.Panel host, string accentKey, double width, double height, double marginRight)
@@ -975,13 +1061,18 @@ public partial class MainWindow : Window
         TxtPillGpuPower.Text = gpuPwrStr;
         ApplyTempColor(TxtPillGpuTemp, s.GpuTempC);
 
-        // GPU History Bars + Realtime Clock
+        // GPU History Bars (20 fine bars on Card, latest 8 on Pill) + Realtime Clock
         Array.Copy(_gpuHistory, 1, _gpuHistory, 0, _gpuHistory.Length - 1);
         _gpuHistory[^1] = Math.Clamp(s.GpuLoad, 0, 100);
         for (int i = 0; i < _gpuHistory.Length; i++)
         {
             double ratio = _gpuHistory[i] / 100.0;
-            _gpuCardBars[i].Height = Math.Max(2.0, ratio * 14.0);
+            _gpuCardBars[i].Height = Math.Max(2.0, ratio * 15.0);
+        }
+        int pillOffset = _gpuHistory.Length - _gpuPillBars.Count;
+        for (int i = 0; i < _gpuPillBars.Count; i++)
+        {
+            double ratio = _gpuHistory[pillOffset + i] / 100.0;
             _gpuPillBars[i].Height = Math.Max(2.0, ratio * 12.0);
         }
 
@@ -1012,12 +1103,12 @@ public partial class MainWindow : Window
         {
             double ratio = Math.Clamp(c.CoreUsage, 0, 100) / 100.0;
             if (_pCoreCardBars.TryGetValue(c.Info.CoreIndex, out var pCard))
-                pCard.Height = Math.Max(2.0, ratio * 14.0);
+                pCard.Height = Math.Max(2.0, ratio * 15.0);
             if (_pCorePillBars.TryGetValue(c.Info.CoreIndex, out var pPill))
                 pPill.Height = Math.Max(2.0, ratio * 12.0);
 
             if (_eCoreCardBars.TryGetValue(c.Info.CoreIndex, out var eCard))
-                eCard.Height = Math.Max(2.0, ratio * 14.0);
+                eCard.Height = Math.Max(2.0, ratio * 15.0);
             if (_eCorePillBars.TryGetValue(c.Info.CoreIndex, out var ePill))
                 ePill.Height = Math.Max(2.0, ratio * 12.0);
 
@@ -1079,7 +1170,7 @@ public partial class MainWindow : Window
     {
         if (history.Length < 2) return;
 
-        const double w = 56.0;
+        const double w = 82.0;
         const double h = 18.0;
 
         double maxVal = Math.Max(20.0, history.Max() * 1.15);
@@ -1250,7 +1341,7 @@ public partial class MainWindow : Window
         switch (_settings.Corner)
         {
             case OverlayCorner.TopLeft:
-                Left = bounds.Left + 12;
+                Left = bounds.Left;
                 Top = bounds.Top;
                 break;
             case OverlayCorner.TopCenter:
@@ -1258,15 +1349,15 @@ public partial class MainWindow : Window
                 Top = bounds.Top;
                 break;
             case OverlayCorner.TopRight:
-                Left = bounds.Right - w - 12;
+                Left = bounds.Right - w;
                 Top = bounds.Top;
                 break;
             case OverlayCorner.BottomLeft:
-                Left = bounds.Left + 12;
+                Left = bounds.Left;
                 Top = bounds.Bottom - h;
                 break;
             case OverlayCorner.BottomRight:
-                Left = bounds.Right - w - 12;
+                Left = bounds.Right - w;
                 Top = bounds.Bottom - h;
                 break;
         }
@@ -1274,7 +1365,7 @@ public partial class MainWindow : Window
 
     private void SnapAndClampToScreen(bool enableMagnet)
     {
-        const double magnetThreshold = 20.0;
+        const double magnetThreshold = 28.0;
         var bounds = GetCurrentMonitorDipBounds();
         double w = ActualWidth > 0 ? ActualWidth : 286 * _settings.Scale;
         double h = ActualHeight > 0 ? ActualHeight : 190 * _settings.Scale;
